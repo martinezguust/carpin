@@ -77,6 +77,9 @@ $esClienteNuevo = $datos['tipo_cliente'] !== 'existente';
                     type="text"
                     id="cliente_nombre"
                     name="cliente_nombre"
+                    pattern="<?= e(Validacion::PATRON_NOMBRE) ?>"
+                    title="Solo letras, espacios, apóstrofo y guion (mínimo 2 letras)"
+                    data-solo="letras"
                     maxlength="120"
                     value="<?= e($datos['cliente_nombre']) ?>"
                 >
@@ -84,17 +87,14 @@ $esClienteNuevo = $datos['tipo_cliente'] !== 'existente';
             </div>
 
             <div class="col-12 col-md-6">
-                <label class="form-label" for="cliente_telefono">Teléfono (10 dígitos)</label>
-                <input
-                    class="form-control <?= claseInvalida($errores, 'cliente_telefono') ?>"
-                    type="tel"
-                    id="cliente_telefono"
-                    name="cliente_telefono"
-                    inputmode="numeric"
-                    maxlength="10"
-                    value="<?= e($datos['cliente_telefono']) ?>"
-                >
-                <?= mensajeError($errores, 'cliente_telefono') ?>
+                <?php
+                $campoTelefono = 'cliente_telefono';
+                $etiquetaTelefono = 'Teléfono';
+                $valorTelefono = $datos['cliente_telefono'];
+                $valorLada = $datos['cliente_telefono_lada'] ?? '';
+                $obligatorioTelefono = true;
+                require __DIR__ . '/../layouts/_campo_telefono.php';
+                ?>
             </div>
 
             <div class="col-12 col-md-6">
@@ -130,6 +130,9 @@ $esClienteNuevo = $datos['tipo_cliente'] !== 'existente';
                     type="text"
                     id="cliente_username"
                     name="cliente_username"
+                    pattern="[A-Za-z0-9._]{4,30}"
+                    title="4 a 30: letras sin acentos, números, punto y guion bajo"
+                    data-solo="usuario"
                     maxlength="30"
                     autocapitalize="none"
                     autocomplete="off"

@@ -181,9 +181,15 @@ class DanioController extends Controller {
     private function validar(array $datos): array {
         $errores = [];
 
-        if ($datos['elemento'] === '' || mb_strlen($datos['elemento']) > 100) {
-            $errores['elemento'] = 'Escribe qué material o herramienta se dañó '
-                . '(máximo 100 caracteres).';
+        $error = Validacion::texto(
+            $datos['elemento'],
+            'qué material o herramienta se dañó',
+            true,
+            100
+        );
+
+        if ($error !== null) {
+            $errores['elemento'] = $error;
         }
 
         if (!isset(ReporteDanio::TIPOS[$datos['tipo']])) {

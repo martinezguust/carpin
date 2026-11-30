@@ -2,25 +2,28 @@
 /*
  * =====================================================
  * Carpintería Carpin – app/controllers/NominaController.php
- * Configuración de la nómina (HU-30, RF-43, RF-44, RF-55,
- * RN-08). Solo el Contador y el Carpintero cambian tarifas y
- * porcentajes:
- *   - forma de pago y tarifa de cada trabajador (el Carpintero
- *     no puede editar su propia tarifa: respuesta 16);
+ * Nómina y su configuración (HU-13, HU-30, RF-43 a RF-46,
+ * RF-55, RN-08, CU-10). Todo es solo del Contador (cambio
+ * de requisito del equipo en la Fase 4; RN-08: "Solo el
+ * contador puede modificar las formas de pago, tarifas,
+ * salarios y porcentajes"):
+ *   - forma de pago y tarifa de cada trabajador;
  *   - porcentaje de mano de obra por rol (deben sumar 100 %);
- *   - porcentajes de mano de obra y ganancia de presupuestos.
- * El cálculo de la nómina se agrega en la Fase 4.
+ *   - porcentajes de mano de obra y ganancia de presupuestos;
+ *   - nómina del periodo, su registro como pagada y recibos.
+ * El Carpintero consulta la nómina en el reporte PDF
+ * (respuesta 7 de la Fase 4) y presupuesta con los
+ * porcentajes que fija el Contador.
  * =====================================================
  */
 
 class NominaController extends Controller {
 
-    /* ===== Roles que configuran tarifas y porcentajes (RN-08) ===== */
-    private const ROLES = [Auth::CONTADOR, Auth::CARPINTERO];
+    /* ===== Único rol que configura tarifas y porcentajes (RN-08) ===== */
+    private const ROLES = [Auth::CONTADOR];
 
     /* ===== Límites ===== */
     private const MAX_TARIFA = 99999999.99;   // DECIMAL(10,2)
-    private const MAX_PORCENTAJE = 100;       // respuesta 17
 
     /* ===== Formas de pago de los trabajadores ===== */
 
@@ -89,18 +92,32 @@ class NominaController extends Controller {
         $salarioDia = null;
 
         if ($datos['forma_pago'] === 'HORA') {
-            $tarifaHora = $this->montoValido($datos['tarifa_hora']);
+            $error = Validacion::monto(
+                $datos['tarifa_hora'],
+                'la tarifa por hora',
+                false,
+                self::MAX_TARIFA
+            );
 
-            if ($tarifaHora === null) {
-                $errores['tarifa_hora'] = 'Escribe la tarifa por hora (mayor a $0.00).';
+            if ($error !== null) {
+                $errores['tarifa_hora'] = $error;
+            } else {
+                $tarifaHora = $this->dosDecimales($datos['tarifa_hora']);
             }
         }
 
         if ($datos['forma_pago'] === 'DIA') {
-            $salarioDia = $this->montoValido($datos['salario_dia']);
+            $error = Validacion::monto(
+                $datos['salario_dia'],
+                'el salario diario',
+                false,
+                self::MAX_TARIFA
+            );
 
-            if ($salarioDia === null) {
-                $errores['salario_dia'] = 'Escribe el salario diario (mayor a $0.00).';
+            if ($error !== null) {
+                $errores['salario_dia'] = $error;
+            } else {
+                $salarioDia = $this->dosDecimales($datos['salario_dia']);
             }
         }
 
@@ -120,15 +137,13 @@ class NominaController extends Controller {
             'exito',
             "Forma de pago de {$trabajador['nombre_completo']} guardada."
         );
-        $this->redirigir($this->rutaLista());
+        $this->redirigir('/trabajadores');
     }
 
     /* ===== Porcentajes ===== */
 
     /**
-     * Muestra los porcentajes por rol y de presupuestos. Para el
-     * Carpintero ("Precios y porcentajes") también muestra la lista de
-     * tarifas de los trabajadores (respuesta 16).
+     * Muestra los porcentajes por rol y de presupuestos.
      *
      * Recibe: nada.
      * Devuelve: nada.
@@ -172,8 +187,10 @@ class NominaController extends Controller {
             $valor = is_array($recibidos) ? trim((string) ($recibidos[$idRol] ?? '')) : '';
             $datosRol[$idRol] = $valor;
 
-            if (!$this->porcentajeValido($valor)) {
-                $errores['rol_' . $idRol] = 'Escribe un porcentaje de 0 a 100.';
+            $error = Validacion::porcentaje($valor);
+
+            if ($error !== null) {
+                $errores['rol_' . $idRol] = $error;
                 continue;
             }
 
@@ -220,8 +237,10 @@ class NominaController extends Controller {
         $errores = [];
 
         foreach ($datos as $campo => $valor) {
-            if (!$this->porcentajeValido($valor)) {
-                $errores[$campo] = 'Escribe un porcentaje de 0 a 100.';
+            $error = Validacion::porcentaje($valor);
+
+            if ($error !== null) {
+                $errores[$campo] = $error;
             }
         }
 
@@ -246,12 +265,223 @@ class NominaController extends Controller {
         $this->redirigir('/porcentajes');
     }
 
+    /* ===== Nómina del periodo (CU-10, mockup 5) ===== */
+
+    /**
+     * Muestra la nómina calculada de un periodo (por omisión la semana
+     * actual), las nóminas ya pagadas y, si se puede, "Registrar pago".
+     *
+     * Recibe: nada (usa $_GET: desde y hasta).
+     * Devuelve: nada.
+     */
+    public function nomina(): void {
+        Auth::requireRol([Auth::CONTADOR]);
+
+        [$desde, $hasta, $errorPeriodo] = $this->leerPeriodo(
+            (string) ($_GET['desde'] ?? ''),
+            (string) ($_GET['hasta'] ?? '')
+        );
+
+        $errores = ($errorPeriodo !== null) ? ['periodo' => $errorPeriodo] : [];
+
+        $this->mostrarNomina($desde, $hasta, [
+            'fecha_pago' => date('Y-m-d'),
+            'metodo'     => '',
+        ], $errores);
+    }
+
+    /**
+     * Registra la nómina del periodo como pagada, con fecha y método
+     * (RF-46, respuesta 3). El periodo ya debe haber terminado y no puede
+     * cruzarse con otra nómina (respuesta 4).
+     *
+     * Recibe: nada (usa $_POST: desde, hasta, fecha_pago y metodo).
+     * Devuelve: nada.
+     */
+    public function registrarNomina(): void {
+        Auth::requireRol([Auth::CONTADOR]);
+
+        [$desde, $hasta, $errorPeriodo] = $this->leerPeriodo(
+            $this->textoPost('desde'),
+            $this->textoPost('hasta')
+        );
+
+        $datos = [
+            'fecha_pago' => $this->textoPost('fecha_pago'),
+            'metodo'     => $this->textoPost('metodo'),
+        ];
+
+        $errores = [];
+        $hoy = date('Y-m-d');
+
+        if ($errorPeriodo !== null) {
+            $errores['periodo'] = $errorPeriodo;
+        } elseif ($hasta > $hoy) {
+            $errores['pago'] = 'El periodo todavía no termina: podrás registrar el pago '
+                . 'a partir del ' . fecha($hasta) . '.';
+        }
+
+        if (!$this->fechaValida($datos['fecha_pago'])) {
+            $errores['fecha_pago'] = 'Elige la fecha del pago.';
+        } elseif ($datos['fecha_pago'] > $hoy) {
+            $errores['fecha_pago'] = 'La fecha del pago no puede ser futura.';
+        }
+
+        if (!isset(PagoCliente::METODOS[$datos['metodo']])) {
+            $errores['metodo'] = 'Elige el método de pago.';
+        }
+
+        if ($errores === []) {
+            try {
+                $idNomina = NominaService::registrar(
+                    $desde,
+                    $hasta,
+                    $datos['metodo'],
+                    $datos['fecha_pago'],
+                    (int) Auth::id()
+                );
+
+                Flash::agregar(
+                    'exito',
+                    'Nómina del ' . fecha($desde) . ' al ' . fecha($hasta)
+                        . ' registrada como pagada.'
+                );
+                $this->redirigir('/nomina/' . $idNomina);
+            } catch (DomainException $excepcion) {
+                $errores['pago'] = $excepcion->getMessage();
+            }
+        }
+
+        $this->mostrarNomina($desde, $hasta, $datos, $errores);
+    }
+
+    /**
+     * Muestra una nómina pagada con lo que recibió cada trabajador y la
+     * liga a su recibo PDF.
+     *
+     * Recibe: $id, id de la nómina (segmento de la ruta).
+     * Devuelve: nada.
+     */
+    public function detalleNomina(string $id): void {
+        Auth::requireRol([Auth::CONTADOR]);
+
+        $nominas = new Nomina();
+        $nomina = $nominas->buscarPorId($this->idDeRuta($id));
+
+        if ($nomina === null) {
+            View::error(404);
+        }
+
+        $this->vista('contador/nomina_detalle', [
+            'nomina'  => $nomina,
+            'detalle' => $nominas->listarDetalle((int) $nomina['id_nomina']),
+            'metodos' => PagoCliente::METODOS,
+        ], 'panel');
+    }
+
+    /**
+     * Genera el recibo PDF de un trabajador en una nómina pagada (RF-46),
+     * con la leyenda "Recibo sin validez fiscal" (respuesta 6).
+     *
+     * Recibe: $id, id de la nómina; $idTrabajador (segmentos de la ruta).
+     * Devuelve: nada (descarga el PDF).
+     */
+    public function recibo(string $id, string $idTrabajador): void {
+        Auth::requireRol([Auth::CONTADOR]);
+
+        $nominas = new Nomina();
+        $nomina = $nominas->buscarPorId($this->idDeRuta($id));
+
+        if ($nomina === null) {
+            View::error(404);
+        }
+
+        $idNomina = (int) $nomina['id_nomina'];
+        $fila = $nominas->buscarDetalle($idNomina, $this->idDeRuta($idTrabajador));
+
+        if ($fila === null) {
+            View::error(404);
+        }
+
+        $pdf = PdfService::generar('recibo_nomina', [
+            'titulo'    => 'Recibo de nómina',
+            'subtitulo' => 'Periodo del ' . fecha($nomina['periodo_inicio']) . ' al '
+                . fecha($nomina['periodo_fin']),
+            'leyenda'   => 'Recibo sin validez fiscal',
+            'nomina'    => $nomina,
+            'fila'      => $fila,
+            'proyectos' => (new PagoProyectoTrabajador())->listarDeNomina(
+                $idNomina,
+                (int) $fila['id_trabajador']
+            ),
+            'metodos'   => PagoCliente::METODOS,
+        ]);
+
+        $nombre = 'recibo-nomina-' . $nomina['periodo_inicio'] . '-'
+            . PdfService::nombreSeguro($fila['nombre_completo']) . '.pdf';
+
+        PdfService::enviar($pdf, $nombre);
+    }
+
     /* ===== Funciones internas ===== */
 
     /**
+     * Dibuja la pantalla de nómina del periodo.
+     *
+     * Recibe: $desde y $hasta; $datos, valores del formulario de pago;
+     *         $errores.
+     * Devuelve: nada.
+     */
+    private function mostrarNomina(
+        string $desde,
+        string $hasta,
+        array $datos,
+        array $errores
+    ): void {
+        $nominas = new Nomina();
+
+        $this->vista('contador/nomina', [
+            'desde'          => $desde,
+            'hasta'          => $hasta,
+            'calculo'        => NominaService::calcular($desde, $hasta),
+            'traslape'       => $nominas->buscarTraslape($desde, $hasta),
+            'nominas'        => $nominas->listar(),
+            'porcentajesRol' => (new PorcentajeRol())->listar(),
+            'metodos'        => PagoCliente::METODOS,
+            'datos'          => $datos,
+            'errores'        => $errores,
+        ], 'panel');
+    }
+
+    /**
+     * Lee y valida el periodo de la nómina. Si no es válido se usa la
+     * semana actual (respuesta 4).
+     *
+     * Recibe: $desde y $hasta, textos capturados.
+     * Devuelve: [desde, hasta, mensaje de error o null].
+     */
+    private function leerPeriodo(string $desde, string $hasta): array {
+        if ($desde === '' && $hasta === '') {
+            return [...NominaService::semanaActual(), null];
+        }
+
+        if (!$this->fechaValida($desde) || !$this->fechaValida($hasta)) {
+            return [...NominaService::semanaActual(), 'Elige las dos fechas del periodo.'];
+        }
+
+        if ($desde > $hasta) {
+            return [
+                ...NominaService::semanaActual(),
+                'La fecha final del periodo debe ser igual o posterior a la inicial.',
+            ];
+        }
+
+        return [$desde, $hasta, null];
+    }
+
+    /**
      * Busca un trabajador que se puede configurar. Responde 404 si no
-     * existe o es Administrador, y 403 si el Carpintero intenta editar
-     * su propia tarifa (respuesta 16).
+     * existe o es Administrador.
      *
      * Recibe: $idTrabajador.
      * Devuelve: datos del trabajador con su rol.
@@ -261,12 +491,6 @@ class NominaController extends Controller {
 
         if ($trabajador === null || $trabajador['rol'] === Auth::ADMINISTRADOR) {
             View::error(404);
-        }
-
-        $esPropia = (int) $trabajador['id_usuario'] === Auth::id();
-
-        if ($esPropia && Auth::rol() === Auth::CARPINTERO) {
-            View::error(403);
         }
 
         return $trabajador;
@@ -284,7 +508,6 @@ class NominaController extends Controller {
             'datos'      => $datos,
             'errores'    => $errores,
             'permitidas' => Trabajador::FORMAS_POR_ROL[$trabajador['rol']] ?? [],
-            'rutaLista'  => $this->rutaLista(),
         ], 'panel');
     }
 
@@ -301,54 +524,22 @@ class NominaController extends Controller {
         array $datosPresupuesto,
         array $errores
     ): void {
-        $esCarpintero = Auth::rol() === Auth::CARPINTERO;
-
         $this->vista('comun/porcentajes', [
             'porcentajesRol'   => $porcentajesRol,
             'datosRol'         => $datosRol,
             'datosPresupuesto' => $datosPresupuesto,
             'errores'          => $errores,
-            'esCarpintero'     => $esCarpintero,
-            'trabajadores'     => $esCarpintero ? (new Trabajador())->listarConFormaPago() : [],
         ], 'panel');
     }
 
     /**
-     * Devuelve la pantalla a la que se regresa después de editar una tarifa:
-     * "Precios y porcentajes" para el Carpintero y "Trabajadores y formas
-     * de pago" para el Contador.
+     * Da formato de 2 decimales a un monto ya validado.
      *
-     * Recibe: nada.
-     * Devuelve: ruta interna.
+     * Recibe: $valor, texto numérico.
+     * Devuelve: monto como "60.00".
      */
-    private function rutaLista(): string {
-        return (Auth::rol() === Auth::CARPINTERO) ? '/porcentajes' : '/trabajadores';
-    }
-
-    /**
-     * Revisa un monto de tarifa: número mayor a 0 dentro del límite.
-     *
-     * Recibe: $valor, texto capturado.
-     * Devuelve: monto con 2 decimales, o null si no es válido.
-     */
-    private function montoValido(string $valor): ?string {
-        if (!is_numeric($valor) || (float) $valor <= 0 || (float) $valor > self::MAX_TARIFA) {
-            return null;
-        }
-
+    private function dosDecimales(string $valor): string {
         return number_format(round((float) $valor, 2), 2, '.', '');
-    }
-
-    /**
-     * Revisa un porcentaje: número de 0 a 100 (respuesta 17).
-     *
-     * Recibe: $valor, texto capturado.
-     * Devuelve: true si es válido.
-     */
-    private function porcentajeValido(string $valor): bool {
-        return is_numeric($valor)
-            && (float) $valor >= 0
-            && (float) $valor <= self::MAX_PORCENTAJE;
     }
 
 }

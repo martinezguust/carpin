@@ -9,6 +9,8 @@
  *     obligatorio (RN-03);
  *   - avance = porcentaje de la fase (RN-01);
  *   - advertencia de saldo al marcar "Entregado" (RN-04);
+ *   - reparto del pago por proyecto al entregar y su retiro
+ *     al salir de "Entregado" (RN-13, respuesta 1 de la Fase 4);
  *   - estado de las actividades, historial y notificaciones.
  * =====================================================
  */
@@ -339,6 +341,13 @@ final class FaseService {
             $entregadoEn = date('Y-m-d H:i:s');
         }
 
+        // No sale de "Entregado" si su pago por proyecto ya se pagó (respuesta 1, Fase 4)
+        $saleDeEntregado = $idFaseAnterior === Fase::ENTREGADO;
+
+        if ($saleDeEntregado) {
+            NominaService::validarSalidaDeEntregado($idProyecto);
+        }
+
         $db = Database::get();
 
         try {
@@ -358,6 +367,13 @@ final class FaseService {
                 (int) $usuario['id_usuario'],
                 $motivo
             );
+
+            // Pago por proyecto: se reparte al entregar y se quita al salir (RN-13)
+            if ($idFaseNueva === Fase::ENTREGADO) {
+                NominaService::generarPagosProyecto($proyecto);
+            } elseif ($saleDeEntregado) {
+                NominaService::quitarPagosProyecto($idProyecto);
+            }
 
             $db->commit();
         } catch (Throwable $error) {

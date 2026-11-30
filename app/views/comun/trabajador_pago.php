@@ -5,16 +5,16 @@
  * Forma de pago y tarifa de un trabajador (HU-30, RF-43):
  * por hora con tarifa, por día con salario o por proyecto
  * (solo Lijador y Pintor).
- * Variables: $trabajador, $datos, $errores, $permitidas,
- * $rutaLista.
+ * Solo el Contador (RN-08 actualizada en la Fase 4).
+ * Variables: $trabajador, $datos, $errores, $permitidas.
  * =====================================================
  */
 
 View::$titulo = 'Forma de pago';
 ?>
-<a class="enlace-regreso" href="<?= e(View::url($rutaLista)) ?>">
+<a class="enlace-regreso" href="<?= e(View::url('/trabajadores')) ?>">
     <i class="bi bi-arrow-left" aria-hidden="true"></i>
-    Regresar
+    Trabajadores y formas de pago
 </a>
 
 <h1 class="titulo-pagina"><?= e($trabajador['nombre_completo']) ?></h1>
@@ -53,12 +53,14 @@ View::$titulo = 'Forma de pago';
             <label class="form-label" for="tarifa_hora">Tarifa por hora ($ MXN)</label>
             <input
                 class="form-control <?= claseInvalida($errores, 'tarifa_hora') ?>"
-                type="number"
                 id="tarifa_hora"
                 name="tarifa_hora"
-                min="0.01"
-                step="0.01"
+                type="text"
                 inputmode="decimal"
+                maxlength="11"
+                pattern="<?= e(Validacion::PATRON_MONTO) ?>"
+                title="Solo números, con máximo 2 decimales"
+                data-solo="decimal"
                 value="<?= e($datos['tarifa_hora']) ?>"
             >
             <?= mensajeError($errores, 'tarifa_hora') ?>
@@ -68,12 +70,14 @@ View::$titulo = 'Forma de pago';
             <label class="form-label" for="salario_dia">Salario diario ($ MXN)</label>
             <input
                 class="form-control <?= claseInvalida($errores, 'salario_dia') ?>"
-                type="number"
                 id="salario_dia"
                 name="salario_dia"
-                min="0.01"
-                step="0.01"
+                type="text"
                 inputmode="decimal"
+                maxlength="11"
+                pattern="<?= e(Validacion::PATRON_MONTO) ?>"
+                title="Solo números, con máximo 2 decimales"
+                data-solo="decimal"
                 value="<?= e($datos['salario_dia']) ?>"
             >
             <?= mensajeError($errores, 'salario_dia') ?>

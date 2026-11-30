@@ -47,6 +47,10 @@ class ConfigController extends Controller {
             $datos[$campo] = $this->textoPost($campo);
         }
 
+        // La lada de cada teléfono llega aparte (Validacion::LADAS)
+        $datos['telefono_lada'] = $this->textoPost('telefono_lada');
+        $datos['whatsapp_lada'] = $this->textoPost('whatsapp_lada');
+
         $errores = $this->validar($datos);
 
         if ($errores !== []) {
@@ -57,8 +61,15 @@ class ConfigController extends Controller {
         // Los campos opcionales vacíos se guardan como null
         $paraGuardar = [];
 
-        foreach ($datos as $campo => $valor) {
+        foreach ($campos as $campo) {
+            $valor = $datos[$campo];
             $paraGuardar[$campo] = ($valor === '' && $campo !== 'nombre_negocio') ? null : $valor;
+        }
+
+        // Teléfono y WhatsApp se guardan con su lada, ej. "+52 2281234567"
+        foreach (['telefono', 'whatsapp'] as $campo) {
+            $lada = $datos[$campo . '_lada'];
+            $paraGuardar[$campo] = Validacion::unirTelefono($lada, $datos[$campo]);
         }
 
         (new Configuracion())->actualizarDatos($paraGuardar);
@@ -146,6 +157,13 @@ class ConfigController extends Controller {
             $datos[$campo] = (string) ($negocio[$campo] ?? '');
         }
 
+        // Teléfonos guardados con lada: se separan para el formulario
+        foreach (['telefono', 'whatsapp'] as $campo) {
+            [$lada, $numero] = Validacion::separarTelefono($negocio[$campo] ?? null);
+            $datos[$campo . '_lada'] = $lada;
+            $datos[$campo] = $numero;
+        }
+
         return $datos;
     }
 
@@ -158,9 +176,15 @@ class ConfigController extends Controller {
     private function validar(array $datos): array {
         $errores = [];
 
-        if ($datos['nombre_negocio'] === '' || mb_strlen($datos['nombre_negocio']) > 100) {
-            $errores['nombre_negocio'] = 'Escribe el nombre de la carpintería '
-                . '(máximo 100 caracteres).';
+        $error = Validacion::texto(
+            $datos['nombre_negocio'],
+            'el nombre de la carpintería',
+            true,
+            100
+        );
+
+        if ($error !== null) {
+            $errores['nombre_negocio'] = $error;
         }
 
         if (mb_strlen($datos['descripcion']) > 2000) {
@@ -171,18 +195,23 @@ class ConfigController extends Controller {
             $errores['direccion'] = 'La dirección no puede pasar de 255 caracteres.';
         }
 
-        if (mb_strlen($datos['horario']) > 150) {
-            $errores['horario'] = 'El horario no puede pasar de 150 caracteres.';
+        $error = Validacion::texto($datos['horario'], 'el horario', false, 150);
+
+        if ($error !== null) {
+            $errores['horario'] = $error;
         }
 
-        if ($datos['telefono'] !== '' && Usuario::validarTelefono($datos['telefono']) !== null) {
-            $errores['telefono'] = 'El teléfono debe tener exactamente 10 dígitos, '
-                . 'o déjalo vacío.';
+        // Teléfono y WhatsApp opcionales: lada aparte y 10 dígitos
+        $error = Validacion::telefono($datos['telefono_lada'], $datos['telefono'], false);
+
+        if ($error !== null) {
+            $errores['telefono'] = $error;
         }
 
-        if ($datos['whatsapp'] !== '' && preg_match('/^[0-9]{12,15}$/', $datos['whatsapp']) !== 1) {
-            $errores['whatsapp'] = 'Escribe el número en formato internacional, solo dígitos '
-                . '(12 a 15), por ejemplo 5212281234567.';
+        $error = Validacion::telefono($datos['whatsapp_lada'], $datos['whatsapp'], false);
+
+        if ($error !== null) {
+            $errores['whatsapp'] = $error;
         }
 
         if (mb_strlen($datos['mensaje_whatsapp']) > 255) {

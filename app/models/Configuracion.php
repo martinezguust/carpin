@@ -29,7 +29,8 @@ class Configuracion extends Model {
 
     /**
      * Arma el enlace de WhatsApp con el mensaje predefinido (RF-10):
-     * https://wa.me/{número}?text={mensaje}.
+     * https://wa.me/{número}?text={mensaje}. El número se guarda con su
+     * lada (ej. "+52 2281234567"); al enlace solo van los dígitos.
      *
      * Recibe: $negocio, fila de la tabla configuracion.
      * Devuelve: el enlace, o null si no se ha capturado el número.
@@ -41,7 +42,7 @@ class Configuracion extends Model {
             return null;
         }
 
-        $enlace = 'https://wa.me/' . rawurlencode($numero);
+        $enlace = 'https://wa.me/' . preg_replace('/[^0-9]/', '', $numero);
         $mensaje = (string) ($negocio['mensaje_whatsapp'] ?? '');
 
         if ($mensaje !== '') {

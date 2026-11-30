@@ -66,13 +66,11 @@ class ProduccionController extends Controller {
         $observaciones = $this->textoPost('observaciones');
         $capas = new CapaPintura();
 
-        $error = null;
+        // Formato de los campos (Validacion); el primer error es el que se avisa
+        $error = Validacion::texto($producto, 'el producto usado', true, 80)
+            ?? Validacion::textoLibre($observaciones, 'las observaciones', false, 255);
 
-        if ($producto === '' || mb_strlen($producto) > 80) {
-            $error = 'Escribe el producto usado (máximo 80 caracteres).';
-        } elseif (mb_strlen($observaciones) > 255) {
-            $error = 'Las observaciones no pueden pasar de 255 caracteres.';
-        } elseif ($capas->contar($idProyecto) >= self::MAX_CAPAS) {
+        if ($error === null && $capas->contar($idProyecto) >= self::MAX_CAPAS) {
             $error = 'El proyecto ya llegó al máximo de capas que se pueden registrar.';
         }
 
@@ -119,10 +117,13 @@ class ProduccionController extends Controller {
         } elseif ($inicioMinimo !== null && $inicio->format('Y-m-d H:i:00') < $inicioMinimo) {
             $error = 'El inicio no puede ser anterior a cuando el mueble pasó a "Pintado" ('
                 . fechaHora($inicioMinimo) . ').';
-        } elseif (!is_numeric($horasTexto)
-            || (float) $horasTexto <= 0
-            || (float) $horasTexto > self::MAX_HORAS_SECADO) {
-            $error = 'Las horas de secado deben ser un número mayor a 0 (máximo 999.99).';
+        } else {
+            $error = Validacion::cantidad(
+                $horasTexto,
+                'las horas de secado',
+                false,
+                self::MAX_HORAS_SECADO
+            );
         }
 
         if ($error !== null) {

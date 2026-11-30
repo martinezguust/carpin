@@ -60,6 +60,9 @@ $confirmarDesactivar = '¿Seguro que quieres desactivar la cuenta de ' . $cuenta
                         type="text"
                         id="nombre"
                         name="nombre"
+                        pattern="<?= e(Validacion::PATRON_NOMBRE) ?>"
+                        title="Solo letras, espacios, apóstrofo y guion (mínimo 2 letras)"
+                        data-solo="letras"
                         maxlength="120"
                         value="<?= e($datos['nombre']) ?>"
                         required
@@ -69,18 +72,14 @@ $confirmarDesactivar = '¿Seguro que quieres desactivar la cuenta de ' . $cuenta
 
                 <div class="row g-3 mb-3">
                     <div class="col-12 col-md-6">
-                        <label class="form-label" for="telefono">Teléfono</label>
-                        <input
-                            class="form-control <?= claseInvalida($errores, 'telefono') ?>"
-                            type="tel"
-                            id="telefono"
-                            name="telefono"
-                            inputmode="numeric"
-                            maxlength="10"
-                            value="<?= e($datos['telefono']) ?>"
-                            required
-                        >
-                        <?= mensajeError($errores, 'telefono') ?>
+                        <?php
+                        $campoTelefono = 'telefono';
+                        $etiquetaTelefono = 'Teléfono';
+                        $valorTelefono = $datos['telefono'];
+                        $valorLada = $datos['telefono_lada'] ?? '';
+                        $obligatorioTelefono = true;
+                        require __DIR__ . '/../layouts/_campo_telefono.php';
+                        ?>
                     </div>
 
                     <div class="col-12 col-md-6">
@@ -90,6 +89,9 @@ $confirmarDesactivar = '¿Seguro que quieres desactivar la cuenta de ' . $cuenta
                             type="text"
                             id="username"
                             name="username"
+                            pattern="[A-Za-z0-9._]{4,30}"
+                            title="4 a 30: letras sin acentos, números, punto y guion bajo"
+                            data-solo="usuario"
                             maxlength="30"
                             autocapitalize="none"
                             autocomplete="off"

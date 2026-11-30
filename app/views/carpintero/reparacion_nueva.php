@@ -47,6 +47,9 @@ View::$titulo = 'Nueva reparación';
                     type="text"
                     id="descripcion_mueble"
                     name="descripcion_mueble"
+                    pattern="<?= e(Validacion::PATRON_TEXTO) ?>"
+                    title="Letras, números y los signos . , - / ( ) # &quot;"
+                    data-solo="texto"
                     maxlength="150"
                     placeholder="Ej. Silla de comedor de cedro"
                     value="<?= e($datos['descripcion_mueble']) ?>"
@@ -81,6 +84,9 @@ View::$titulo = 'Nueva reparación';
                     type="text"
                     id="tipo_reparacion"
                     name="tipo_reparacion"
+                    pattern="<?= e(Validacion::PATRON_TEXTO) ?>"
+                    title="Letras, números y los signos . , - / ( ) # &quot;"
+                    data-solo="texto"
                     maxlength="80"
                     placeholder="Ej. cambio de patas, retapizado, barnizado"
                     value="<?= e($datos['tipo_reparacion']) ?>"
@@ -156,12 +162,14 @@ View::$titulo = 'Nueva reparación';
                 <label class="form-label" for="costo">Costo ($ MXN)</label>
                 <input
                     class="form-control <?= claseInvalida($errores, 'costo') ?>"
-                    type="number"
                     id="costo"
                     name="costo"
-                    min="0.01"
-                    step="0.01"
+                    type="text"
                     inputmode="decimal"
+                    maxlength="11"
+                    pattern="<?= e(Validacion::PATRON_MONTO) ?>"
+                    title="Solo números, con máximo 2 decimales"
+                    data-solo="decimal"
                     value="<?= e($datos['costo']) ?>"
                 >
                 <?= mensajeError($errores, 'costo') ?>
@@ -171,12 +179,14 @@ View::$titulo = 'Nueva reparación';
                 <label class="form-label" for="anticipo">Anticipo ($ MXN)</label>
                 <input
                     class="form-control <?= claseInvalida($errores, 'anticipo') ?>"
-                    type="number"
                     id="anticipo"
                     name="anticipo"
-                    min="0"
-                    step="0.01"
+                    type="text"
                     inputmode="decimal"
+                    maxlength="11"
+                    pattern="<?= e(Validacion::PATRON_MONTO) ?>"
+                    title="Solo números, con máximo 2 decimales"
+                    data-solo="decimal"
                     placeholder="0.00"
                     value="<?= e($datos['anticipo']) ?>"
                 >

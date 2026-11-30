@@ -48,22 +48,24 @@ class Proyecto extends Model {
      * Registra un proyecto nuevo en la fase "Cotizado".
      *
      * Recibe: $datos, arreglo con las columnas del proyecto (folio,
-     *         id_cliente, id_solicitud, tipo_mueble, …, precio,
+     *         id_cliente, id_solicitud, id_presupuesto (opcional),
+     *         tipo_mueble, …, precio,
      *         status_pago, id_usuario_registro).
      * Devuelve: id del proyecto creado.
      */
     public function crear(array $datos): int {
         $consulta = $this->db->prepare(
-            'INSERT INTO proyecto (folio, id_cliente, id_solicitud, tipo_mueble, descripcion, '
-            . 'alto_cm, ancho_cm, fondo_cm, madera, acabado, color, granulado_lija, '
+            'INSERT INTO proyecto (folio, id_cliente, id_solicitud, id_presupuesto, tipo_mueble, '
+            . 'descripcion, alto_cm, ancho_cm, fondo_cm, madera, acabado, color, granulado_lija, '
             . 'ficha_color, fecha_registro, fecha_entrega, fecha_limite_pago, precio, '
             . 'id_fase, porcentaje_avance, status_pago, id_usuario_registro) '
-            . 'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            . 'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
         );
         $consulta->execute([
             $datos['folio'],
             $datos['id_cliente'],
             $datos['id_solicitud'],
+            $datos['id_presupuesto'] ?? null,
             $datos['tipo_mueble'],
             $datos['descripcion'],
             $datos['alto_cm'],
@@ -288,6 +290,63 @@ class Proyecto extends Model {
             . 'WHERE id_proyecto = ?'
         );
         $consulta->execute([$idFase, $porcentaje, $entregadoEn, $idProyecto]);
+    }
+
+    /**
+     * Lista los proyectos activos con lo que costaron (RF-57): materiales
+     * de sus salidas de inventario, mano de obra repartida al entregar y
+     * la del presupuesto, si tiene.
+     *
+     * Recibe: $filtros, arreglo con situacion ("", "ENTREGADOS" o
+     *         "EN_PROCESO") y busqueda (folio o cliente, o "").
+     * Devuelve: lista de proyectos con materiales, mano_obra_repartida y
+     *           mano_obra_presupuesto.
+     */
+    public function listarCostos(array $filtros): array {
+        $sql = 'SELECT p.id_proyecto, p.folio, p.tipo_mueble, p.precio, p.id_fase, '
+            . 'p.id_presupuesto, p.entregado_en, f.nombre AS fase_nombre, '
+            . 'c.nombre_completo AS cliente_nombre, '
+            . '(SELECT ROUND(COALESCE(SUM(m.cantidad * m.costo_unitario), 0), 2) '
+            . 'FROM movimiento_inventario m WHERE m.id_proyecto = p.id_proyecto '
+            . "AND m.tipo = 'SALIDA') AS materiales, "
+            . '(SELECT SUM(ppt.monto) FROM pago_proyecto_trabajador ppt '
+            . 'WHERE ppt.id_proyecto = p.id_proyecto) AS mano_obra_repartida '
+            . 'FROM proyecto p '
+            . 'JOIN fase f ON f.id_fase = p.id_fase '
+            . 'JOIN cliente c ON c.id_cliente = p.id_cliente '
+            . 'WHERE p.activo = 1';
+        $valores = [];
+
+        if (($filtros['situacion'] ?? '') === 'ENTREGADOS') {
+            $sql .= ' AND p.id_fase = ?';
+            $valores[] = Fase::ENTREGADO;
+        } elseif (($filtros['situacion'] ?? '') === 'EN_PROCESO') {
+            $sql .= ' AND p.id_fase <> ?';
+            $valores[] = Fase::ENTREGADO;
+        }
+
+        if (($filtros['busqueda'] ?? '') !== '') {
+            $sql .= ' AND (p.folio LIKE ? OR c.nombre_completo LIKE ?)';
+            $patron = '%' . $filtros['busqueda'] . '%';
+            array_push($valores, $patron, $patron);
+        }
+
+        $consulta = $this->db->prepare($sql . ' ORDER BY p.folio DESC');
+        $consulta->execute($valores);
+
+        return $consulta->fetchAll();
+    }
+
+    /**
+     * Guarda la mano de obra con la que se repartió el pago por proyecto
+     * al entregar (RN-12, respuesta 2 de la Fase 4).
+     *
+     * Recibe: $idProyecto; $manoObra, texto con 2 decimales o null.
+     * Devuelve: nada.
+     */
+    public function actualizarManoObra(int $idProyecto, ?string $manoObra): void {
+        $consulta = $this->db->prepare('UPDATE proyecto SET mano_obra = ? WHERE id_proyecto = ?');
+        $consulta->execute([$manoObra, $idProyecto]);
     }
 
 }

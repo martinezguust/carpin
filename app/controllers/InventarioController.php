@@ -6,7 +6,7 @@
  *   - Carpintero y Contador: alta, edición, baja / reactivar
  *     y movimientos de todos los materiales;
  *   - Pintor: consulta y movimientos solo de Pintura,
- *     Solvente y Barniz (SRS 5.4); no cambia costos (RN-08);
+ *     Solvente y Barniz (SRS 5.4); no cambia costos (Fase 3);
  *   - Contador: lista de materiales faltantes / por reemplazar.
  * =====================================================
  */
@@ -240,18 +240,21 @@ class InventarioController extends Controller {
             $error = 'El material está dado de baja.';
         } elseif (!in_array($tipo, ['ENTRADA', 'SALIDA'], true)) {
             $error = 'Elige si es entrada o salida.';
-        } elseif (!$this->numeroValido($cantidad, false)) {
-            $error = 'Escribe una cantidad mayor a 0.';
-        } elseif (mb_strlen($nota) > 255) {
-            $error = 'La nota no puede pasar de 255 caracteres.';
+        } else {
+            $error = Validacion::cantidad(
+                $cantidad,
+                'la cantidad',
+                false,
+                InventarioService::MAX_CANTIDAD
+            ) ?? Validacion::textoLibre($nota, 'la nota', false, 255);
         }
 
         // Entradas: el Carpintero y el Contador capturan el costo de compra;
-        // el Pintor no cambia costos (RN-08), se usa el vigente
+        // el Pintor no cambia costos (decisión de la Fase 3), se usa el vigente
         if ($error === null && $tipo === 'ENTRADA' && !$esPintor) {
-            if (!$this->numeroValido($costo, true)) {
-                $error = 'Escribe el costo unitario de la compra (igual o mayor a $0.00).';
-            } else {
+            $error = Validacion::monto($costo, 'el costo unitario de la compra', true);
+
+            if ($error === null) {
                 $costoEntrada = $this->decimal($costo);
             }
         }
@@ -361,8 +364,10 @@ class InventarioController extends Controller {
     private function validar(array $datos, bool $esAlta): array {
         $errores = [];
 
-        if ($datos['nombre'] === '' || mb_strlen($datos['nombre']) > 100) {
-            $errores['nombre'] = 'Escribe el nombre del material (máximo 100 caracteres).';
+        $error = Validacion::texto($datos['nombre'], 'el nombre del material', true, 100);
+
+        if ($error !== null) {
+            $errores['nombre'] = $error;
         }
 
         if (!isset(Material::CATEGORIAS[$datos['categoria']])) {
@@ -373,19 +378,35 @@ class InventarioController extends Controller {
             $errores['unidad'] = 'Elige una unidad.';
         }
 
-        if (!$this->numeroValido($datos['minimo'], true)) {
-            $errores['minimo'] = 'Escribe el mínimo (igual o mayor a 0).';
+        // Mínimo, costo y existencia inicial aceptan 0 (material nuevo sin existencia)
+        $error = Validacion::cantidad(
+            $datos['minimo'],
+            'el mínimo',
+            true,
+            InventarioService::MAX_CANTIDAD
+        );
+
+        if ($error !== null) {
+            $errores['minimo'] = $error;
         }
 
-        if (!$this->numeroValido($datos['costo_unitario'], true)) {
-            $errores['costo_unitario'] = 'Escribe el costo unitario (igual o mayor a $0.00).';
+        $error = Validacion::monto($datos['costo_unitario'], 'el costo unitario', true);
+
+        if ($error !== null) {
+            $errores['costo_unitario'] = $error;
         }
 
-        $existenciaInvalida = $datos['existencia'] !== ''
-            && !$this->numeroValido($datos['existencia'], true);
+        $error = ($datos['existencia'] === '')
+            ? null
+            : Validacion::cantidad(
+                $datos['existencia'],
+                'la existencia inicial',
+                true,
+                InventarioService::MAX_CANTIDAD
+            );
 
-        if ($esAlta && $existenciaInvalida) {
-            $errores['existencia'] = 'La existencia inicial debe ser igual o mayor a 0.';
+        if ($esAlta && $error !== null) {
+            $errores['existencia'] = $error;
         }
 
         return $errores;
@@ -493,26 +514,6 @@ class InventarioController extends Controller {
         return $material;
     }
 
-    /**
-     * Revisa que un texto sea un número dentro del límite de DECIMAL(10,2).
-     *
-     * Recibe: $valor; $permiteCero, true si 0 es válido.
-     * Devuelve: true si es válido.
-     */
-    private function numeroValido(string $valor, bool $permiteCero): bool {
-        if (!is_numeric($valor)) {
-            return false;
-        }
-
-        // Se redondea a 2 decimales como se guarda (ej. 0.001 cuenta como 0)
-        $numero = round((float) $valor, 2);
-
-        if ($numero < 0 || $numero > InventarioService::MAX_CANTIDAD) {
-            return false;
-        }
-
-        return $permiteCero ? true : $numero > 0;
-    }
 
     /**
      * Da formato de 2 decimales a un número para guardarlo.

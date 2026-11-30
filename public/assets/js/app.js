@@ -8,6 +8,7 @@
  *   - confirmación antes de acciones irreversibles (RNF-07);
  *   - botones de imprimir;
  *   - mostrar u ocultar bloques de formularios;
+ *   - bloqueo de caracteres no válidos en campos con formato;
  *   - formas de pago permitidas según el rol y su campo de tarifa;
  *   - cuenta regresiva del tiempo de secado;
  *   - abrir la pestaña indicada en la dirección (#actividades).
@@ -347,9 +348,121 @@ function abrirPestanaDeDireccion() {
 }
 
 
+/* ===== Campos con formato: bloqueo de caracteres no válidos ===== */
+
+// Caracteres que acepta cada tipo de campo (data-solo); el servidor
+// vuelve a validar todo (app/core/Validacion.php)
+const CARACTERES_PERMITIDOS = {
+    letras: /[A-Za-zÁÉÍÓÚÜÑáéíóúüñ' -]/u,
+    digitos: /[0-9]/,
+    decimal: /[0-9.]/,
+    folio: /[A-Za-z0-9\-/.]/,
+    referencia: /[A-Za-z0-9 \-/.]/,
+    granulado: /[0-9 -]/,
+    usuario: /[A-Za-z0-9._]/,
+    texto: /[\p{L}0-9 .,;:\-–_/()#"'°%&+×]/u,
+};
+
+/**
+ * Limpia el valor de un campo con data-solo: quita los caracteres que no
+ * acepta y, en los decimales, deja un solo punto y los decimales que
+ * indique data-decimales (2 por omisión).
+ *
+ * Recibe: campo, elemento input.
+ * Devuelve: nada.
+ */
+function limpiarCampoRestringido(campo) {
+    const permitido = CARACTERES_PERMITIDOS[campo.dataset.solo];
+    let valor = Array.from(campo.value).filter(letra => permitido.test(letra)).join("");
+
+    if (campo.dataset.solo === "decimal") {
+        const decimales = parseInt(campo.dataset.decimales || "2", 10);
+        const [entero, ...resto] = valor.split(".");
+
+        valor = (resto.length > 0) ? entero + "." + resto.join("").slice(0, decimales) : entero;
+    }
+
+    if (valor !== campo.value) {
+        campo.value = valor;
+    }
+}
+
+/**
+ * Devuelve el campo con data-solo de un evento, si tiene una regla conocida.
+ *
+ * Recibe: evento, evento de teclado o de entrada.
+ * Devuelve: el input, o null si no aplica.
+ */
+function campoRestringido(evento) {
+    const campo = evento.target;
+    const esRestringido = campo instanceof HTMLInputElement
+        && CARACTERES_PERMITIDOS[campo.dataset.solo] !== undefined;
+
+    return esRestringido ? campo : null;
+}
+
+/**
+ * Bloquea al escribir o pegar los caracteres que no acepta cada campo con
+ * data-solo (nombres, teléfonos, montos, folios, etc.). Escucha en todo el
+ * documento para cubrir también los renglones que se agregan después
+ * (presupuestos).
+ *
+ * Recibe: nada.
+ * Devuelve: nada.
+ */
+function prepararCamposRestringidos() {
+    document.addEventListener("beforeinput", evento => {
+        const campo = campoRestringido(evento);
+        const texto = evento.data;
+
+        // Solo se detiene la tecla suelta no válida; lo pegado o insertado en
+        // bloque entra y "input" le quita únicamente los caracteres no válidos
+        if (campo === null || texto === null || Array.from(texto).length !== 1) {
+            return;
+        }
+
+        if (!CARACTERES_PERMITIDOS[campo.dataset.solo].test(texto)) {
+            evento.preventDefault();
+        }
+    });
+
+    document.addEventListener("input", evento => {
+        const campo = campoRestringido(evento);
+
+        if (campo !== null) {
+            limpiarCampoRestringido(campo);
+        }
+    });
+
+    // Al pegar se limpia primero y después se respeta maxlength, para que
+    // "228-123-4567" quede como "2281234567" y no se recorte de más
+    document.addEventListener("paste", evento => {
+        const campo = campoRestringido(evento);
+
+        if (campo === null) {
+            return;
+        }
+
+        const permitido = CARACTERES_PERMITIDOS[campo.dataset.solo];
+        const pegado = Array.from(evento.clipboardData.getData("text"))
+            .filter(letra => permitido.test(letra))
+            .join("");
+        const inicio = campo.selectionStart ?? campo.value.length;
+        const fin = campo.selectionEnd ?? campo.value.length;
+        const maximo = (campo.maxLength > 0) ? campo.maxLength : Infinity;
+        const espacio = maximo - (campo.value.length - (fin - inicio));
+
+        evento.preventDefault();
+        campo.setRangeText(pegado.slice(0, Math.max(0, espacio)), inicio, fin, "end");
+        limpiarCampoRestringido(campo);
+    });
+}
+
+
 /* ===== Inicio ===== */
 
 document.addEventListener("DOMContentLoaded", () => {
+    prepararCamposRestringidos();
     prepararConfirmaciones();
     prepararImpresion();
     prepararBloquesAlternos();

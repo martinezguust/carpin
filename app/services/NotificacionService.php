@@ -40,9 +40,8 @@ final class NotificacionService {
     /**
      * Genera las alertas periódicas pendientes (SRS 5.2): se revisan al
      * iniciar sesión cualquier usuario y en cada consulta de la campana,
-     * sin tareas programadas del servidor.
-     * Fases 2 y 3: secados cumplidos y saldos vencidos. Los comprobantes
-     * de proveedores por vencer se agregan en la Fase 4.
+     * sin tareas programadas del servidor: secados cumplidos, saldos
+     * vencidos y comprobantes de proveedores por vencer.
      *
      * Recibe: nada.
      * Devuelve: nada.
@@ -50,6 +49,48 @@ final class NotificacionService {
     public static function revisarAlertasPeriodicas(): void {
         self::avisarSecadosCumplidos();
         self::avisarSaldosVencidos();
+        self::avisarComprobantesPorVencer();
+    }
+
+    /**
+     * Avisa al Contador de cada comprobante de proveedor sin pagar que
+     * vence en 3 días o menos (RF-54, SRS 5.2): uno por comprobante y por
+     * día, desde 3 días antes hasta el día del vencimiento (respuesta 9 de
+     * la Fase 4).
+     *
+     * Recibe: nada.
+     * Devuelve: nada.
+     */
+    private static function avisarComprobantesPorVencer(): void {
+        $porVencer = (new ComprobanteProveedor())->listarPorVencer();
+
+        if ($porVencer === []) {
+            return;
+        }
+
+        $modelo = new Notificacion();
+        $contadores = self::usuariosDeRol(Auth::CONTADOR);
+        $hoy = date('Y-m-d');
+
+        foreach ($porVencer as $comprobante) {
+            $idComprobante = (int) $comprobante['id_comprobante_prov'];
+            $cuando = ($comprobante['fecha_vencimiento'] === $hoy)
+                ? 'vence hoy'
+                : 'vence el ' . fecha($comprobante['fecha_vencimiento']);
+            $mensaje = 'Comprobante por vencer: ' . $comprobante['folio']
+                . ' de ' . $comprobante['proveedor_nombre']
+                . ' por ' . dinero($comprobante['monto']) . ' ' . $cuando;
+
+            foreach ($contadores as $idUsuario) {
+                $modelo->crear(
+                    $idUsuario,
+                    'COMPROBANTE_PROVEEDOR',
+                    $mensaje,
+                    '/proveedores/comprobantes?pagado=0#comprobante' . $idComprobante,
+                    'PROV-' . $idComprobante . '-' . $hoy
+                );
+            }
+        }
     }
 
     /**

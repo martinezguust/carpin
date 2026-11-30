@@ -60,6 +60,10 @@ class ClientePortalController extends Controller {
             'saldo'        => PagoService::saldo($proyecto['precio'], $proyecto['pagado']),
             'mensajeListo' => FaseService::mensajeListoCliente($proyecto['tipo_mueble']),
             'pagos'        => (new PagoCliente())->listarDe('PRY', (int) $proyecto['id_proyecto']),
+            'comprobante'  => (new ComprobanteCliente())->buscarDePedido(
+                'PRY',
+                (int) $proyecto['id_proyecto']
+            ),
         ], 'panel');
     }
 
@@ -94,6 +98,7 @@ class ClientePortalController extends Controller {
             'saldo'        => PagoService::saldo($reparacion['costo'], $reparacion['pagado']),
             'mensajeListo' => FaseService::mensajeListoCliente($reparacion['descripcion_mueble']),
             'pagos'        => (new PagoCliente())->listarDe('REP', $idReparacion),
+            'comprobante'  => (new ComprobanteCliente())->buscarDePedido('REP', $idReparacion),
         ], 'panel');
     }
 

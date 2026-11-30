@@ -81,9 +81,10 @@ class PublicoController extends Controller {
         $producto = (string) ($_GET['producto'] ?? '');
 
         $datos = [
-            'nombre'      => '',
-            'telefono'    => '',
-            'correo'      => '',
+            'nombre'        => '',
+            'telefono'      => '',
+            'telefono_lada' => Validacion::LADA_OMISION,
+            'correo'        => '',
             'id_producto' => ctype_digit($producto) ? $producto : '',
             'medidas'     => '',
             'descripcion' => '',
@@ -101,9 +102,10 @@ class PublicoController extends Controller {
      */
     public function guardarCotizacion(): void {
         $datos = [
-            'nombre'      => $this->textoPost('nombre'),
-            'telefono'    => $this->textoPost('telefono'),
-            'correo'      => $this->textoPost('correo'),
+            'nombre'        => $this->textoPost('nombre'),
+            'telefono'      => $this->textoPost('telefono'),
+            'telefono_lada' => $this->textoPost('telefono_lada'),
+            'correo'        => $this->textoPost('correo'),
             'id_producto' => $this->textoPost('id_producto'),
             'medidas'     => $this->textoPost('medidas'),
             'descripcion' => $this->textoPost('descripcion'),
@@ -118,7 +120,7 @@ class PublicoController extends Controller {
 
         $idSolicitud = (new SolicitudCotizacion())->crear([
             'nombre'      => $datos['nombre'],
-            'telefono'    => $datos['telefono'],
+            'telefono'    => Validacion::unirTelefono($datos['telefono_lada'], $datos['telefono']),
             'correo'      => ($datos['correo'] !== '') ? $datos['correo'] : null,
             'id_producto' => ($datos['id_producto'] !== '') ? (int) $datos['id_producto'] : null,
             'medidas'     => ($datos['medidas'] !== '') ? $datos['medidas'] : null,
@@ -162,17 +164,19 @@ class PublicoController extends Controller {
     private function validarCotizacion(array $datos): array {
         $errores = [];
 
-        if ($datos['nombre'] === '' || mb_strlen($datos['nombre']) > 120) {
-            $errores['nombre'] = 'Escribe tu nombre (máximo 120 caracteres).';
+        $errorNombre = Validacion::nombre($datos['nombre'], 'tu nombre');
+
+        if ($errorNombre !== null) {
+            $errores['nombre'] = $errorNombre;
         }
 
-        $errorTelefono = Usuario::validarTelefono($datos['telefono']);
+        $errorTelefono = Validacion::telefono($datos['telefono_lada'], $datos['telefono']);
 
         if ($errorTelefono !== null) {
             $errores['telefono'] = $errorTelefono;
         }
 
-        $errorCorreo = Usuario::validarCorreo($datos['correo']);
+        $errorCorreo = Validacion::correo($datos['correo']);
 
         if ($errorCorreo !== null) {
             $errores['correo'] = $errorCorreo;
@@ -189,8 +193,10 @@ class PublicoController extends Controller {
             }
         }
 
-        if (mb_strlen($datos['medidas']) > 100) {
-            $errores['medidas'] = 'Las medidas no pueden pasar de 100 caracteres.';
+        $errorMedidas = Validacion::texto($datos['medidas'], 'las medidas', false, 100);
+
+        if ($errorMedidas !== null) {
+            $errores['medidas'] = $errorMedidas;
         }
 
         if ($datos['descripcion'] === '' || mb_strlen($datos['descripcion']) > 2000) {

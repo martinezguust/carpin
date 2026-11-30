@@ -3,14 +3,11 @@
  * =====================================================
  * Carpintería Carpin – app/views/comun/_tabla_trabajadores.php
  * Tabla de trabajadores con su forma de pago y tarifa
- * (HU-30). La usan "Trabajadores y formas de pago" del
- * Contador y "Precios y porcentajes" del Carpintero. El
- * Carpintero no puede editar su propia tarifa (respuesta 16).
+ * (HU-30) de "Trabajadores y formas de pago" del Contador,
+ * el único que las edita (RN-08 actualizada en la Fase 4).
  * Variable: $trabajadores, lista con forma de pago y rol.
  * =====================================================
  */
-
-$esCarpinteroActual = Auth::rol() === Auth::CARPINTERO;
 ?>
 <table class="table tabla-carpin tabla-tarjetas">
     <thead>
@@ -26,7 +23,6 @@ $esCarpinteroActual = Auth::rol() === Auth::CARPINTERO;
         <?php foreach ($trabajadores as $trabajador): ?>
             <?php
             $configurado = Trabajador::estaConfigurado($trabajador);
-            $esPropio = (int) $trabajador['id_usuario'] === Auth::id();
             $urlEditar = View::url('/trabajadores/' . $trabajador['id_trabajador'] . '/editar');
 
             // Texto de la tarifa según la forma de pago
@@ -60,13 +56,7 @@ $esCarpinteroActual = Auth::rol() === Auth::CARPINTERO;
                 </td>
                 <td data-etiqueta="Tarifa"><?= e($tarifa) ?></td>
                 <td data-etiqueta="Acciones">
-                    <?php if ($esCarpinteroActual && $esPropio): ?>
-                        <span class="texto-ayuda">La captura el Contador</span>
-                    <?php else: ?>
-                        <a href="<?= e($urlEditar) ?>">
-                            Editar
-                        </a>
-                    <?php endif; ?>
+                    <a href="<?= e($urlEditar) ?>">Editar</a>
                 </td>
             </tr>
         <?php endforeach; ?>
