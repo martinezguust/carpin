@@ -26,6 +26,6 @@ $telefono = (string) ($negocio['telefono'] ?? '');
 
     <?php if ($telefono !== ''): ?>
         <dt>Teléfono:</dt>
-        <dd><a href="tel:<?= e($telefono) ?>"><?= e($telefono) ?></a></dd>
+        <dd><a href="<?= e(enlaceTelefono($telefono)) ?>"><?= e($telefono) ?></a></dd>
     <?php endif; ?>
 </dl>

@@ -13,8 +13,9 @@ class Cliente extends Model {
 
     /**
      * Valida los datos y la cuenta de un cliente nuevo que captura el
-     * Carpintero (SRS 5.4, RN-06, RN-07). Los campos llevan el prefijo
-     * "cliente_" del formulario.
+     * Carpintero (SRS 5.4, RN-06, RN-07) con las reglas de formato de
+     * Validacion. Los campos llevan el prefijo "cliente_" del formulario;
+     * la lada llega en "cliente_telefono_lada".
      *
      * Recibe: $datos, valores capturados.
      * Devuelve: errores por campo (vacío si todo es válido).
@@ -22,24 +23,28 @@ class Cliente extends Model {
     public function validarNuevo(array $datos): array {
         $errores = [];
 
-        if ($datos['cliente_nombre'] === '' || mb_strlen($datos['cliente_nombre']) > 120) {
-            $errores['cliente_nombre'] = 'Escribe el nombre del cliente (máximo 120 caracteres).';
+        $error = Validacion::nombre($datos['cliente_nombre'], 'el nombre del cliente');
+
+        if ($error !== null) {
+            $errores['cliente_nombre'] = $error;
         }
 
-        $error = Usuario::validarTelefono($datos['cliente_telefono']);
+        $error = Validacion::telefono($datos['cliente_telefono_lada'], $datos['cliente_telefono']);
 
         if ($error !== null) {
             $errores['cliente_telefono'] = $error;
         }
 
-        $error = Usuario::validarCorreo($datos['cliente_correo']);
+        $error = Validacion::correo($datos['cliente_correo']);
 
         if ($error !== null) {
             $errores['cliente_correo'] = $error;
         }
 
-        if (mb_strlen($datos['cliente_direccion']) > 255) {
-            $errores['cliente_direccion'] = 'La dirección no puede pasar de 255 caracteres.';
+        $error = Validacion::textoLibre($datos['cliente_direccion'], 'la dirección', false, 255);
+
+        if ($error !== null) {
+            $errores['cliente_direccion'] = $error;
         }
 
         $error = Usuario::validarUsername($datos['cliente_username']);
@@ -77,7 +82,7 @@ class Cliente extends Model {
         return $this->crear(
             $idUsuario,
             $datos['cliente_nombre'],
-            $datos['cliente_telefono'],
+            Validacion::unirTelefono($datos['cliente_telefono_lada'], $datos['cliente_telefono']),
             $datos['cliente_correo'] !== '' ? $datos['cliente_correo'] : null,
             $datos['cliente_direccion'] !== '' ? $datos['cliente_direccion'] : null
         );
@@ -88,7 +93,7 @@ class Cliente extends Model {
     /**
      * Registra los datos de cliente de una cuenta nueva.
      *
-     * Recibe: $idUsuario, cuenta del cliente; $nombre; $telefono (10 dígitos);
+     * Recibe: $idUsuario, cuenta del cliente; $nombre; $telefono con lada;
      *         $correo y $direccion, opcionales (null si no se capturaron).
      * Devuelve: id del cliente creado.
      */

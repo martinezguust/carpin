@@ -402,13 +402,15 @@ class ReparacionController extends Controller {
     private function datosVacios(): array {
         $campos = [
             'tipo_cliente', 'id_cliente', 'cliente_nombre', 'cliente_telefono',
-            'cliente_correo', 'cliente_direccion', 'cliente_username', 'cliente_password',
-            'descripcion_mueble', 'tamano', 'tipo_reparacion', 'descripcion_danio', 'costo',
+            'cliente_telefono_lada', 'cliente_correo', 'cliente_direccion',
+            'cliente_username', 'cliente_password', 'descripcion_mueble', 'tamano',
+            'tipo_reparacion', 'descripcion_danio', 'costo',
             'fecha_estimada', 'fecha_limite_pago', 'anticipo', 'metodo_anticipo',
         ];
 
         $datos = array_fill_keys($campos, '');
         $datos['tipo_cliente'] = 'nuevo';
+        $datos['cliente_telefono_lada'] = Validacion::LADA_OMISION;
 
         return $datos;
     }
@@ -459,23 +461,31 @@ class ReparacionController extends Controller {
         }
 
         /* --- Mueble y reparación --- */
-        $descripcionMueble = $datos['descripcion_mueble'];
+        $error = Validacion::texto($datos['descripcion_mueble'], 'el mueble', true, 150);
 
-        if ($descripcionMueble === '' || mb_strlen($descripcionMueble) > 150) {
-            $errores['descripcion_mueble'] = 'Describe el mueble (máximo 150 caracteres).';
+        if ($error !== null) {
+            $errores['descripcion_mueble'] = $error;
         }
 
         if (!isset(Reparacion::TAMANOS[$datos['tamano']])) {
             $errores['tamano'] = 'Elige el tamaño del mueble.';
         }
 
-        if ($datos['tipo_reparacion'] === '' || mb_strlen($datos['tipo_reparacion']) > 80) {
-            $errores['tipo_reparacion'] = 'Escribe el tipo de reparación (máximo 80 caracteres).';
+        $error = Validacion::texto($datos['tipo_reparacion'], 'el tipo de reparación', true, 80);
+
+        if ($error !== null) {
+            $errores['tipo_reparacion'] = $error;
         }
 
-        if (mb_strlen($datos['descripcion_danio']) > 2000) {
-            $errores['descripcion_danio'] = 'La descripción del daño no puede pasar '
-                . 'de 2000 caracteres.';
+        $error = Validacion::textoLibre(
+            $datos['descripcion_danio'],
+            'la descripción del daño',
+            false,
+            2000
+        );
+
+        if ($error !== null) {
+            $errores['descripcion_danio'] = $error;
         }
 
         /* --- Fechas --- */
@@ -492,25 +502,27 @@ class ReparacionController extends Controller {
         }
 
         /* --- Costo y anticipo --- */
-        $costoValido = is_numeric($datos['costo'])
-            && (float) $datos['costo'] > 0
-            && (float) $datos['costo'] <= self::MAX_MONTO;
+        $errorCosto = Validacion::monto($datos['costo'], 'el costo', false, self::MAX_MONTO);
+        $costoValido = $errorCosto === null;
 
         if (!$costoValido) {
-            $errores['costo'] = 'Escribe un costo mayor a $0.00.';
+            $errores['costo'] = $errorCosto;
         }
 
         $anticipo = $datos['anticipo'];
+        $errorAnticipo = ($anticipo === '')
+            ? null
+            : Validacion::monto($anticipo, 'el anticipo', true, self::MAX_MONTO);
 
-        if ($anticipo !== '' && (!is_numeric($anticipo) || (float) $anticipo < 0)) {
-            $errores['anticipo'] = 'El anticipo debe ser un número igual o mayor a $0.00.';
+        if ($errorAnticipo !== null) {
+            $errores['anticipo'] = $errorAnticipo;
         } elseif ($costoValido && $anticipo !== ''
             && PagoService::aCentavos($anticipo) > PagoService::aCentavos($datos['costo'])) {
             $errores['anticipo'] = 'El anticipo no puede ser mayor al costo.';
         }
 
         // Método del anticipo: obligatorio solo si el anticipo es mayor a 0 (SRS 5.4)
-        $hayAnticipo = $anticipo !== '' && is_numeric($anticipo) && (float) $anticipo > 0;
+        $hayAnticipo = $errorAnticipo === null && PagoService::aCentavos($anticipo) > 0;
 
         if ($hayAnticipo && !isset(PagoCliente::METODOS[$datos['metodo_anticipo']])) {
             $errores['metodo_anticipo'] = 'Elige el método del anticipo.';

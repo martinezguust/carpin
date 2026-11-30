@@ -6,8 +6,11 @@
  * pagado, saldo, status y vencimiento; lista de pagos y,
  * para el Contador con saldo pendiente, "Registrar pago".
  * El sistema NO cobra: solo registra pagos en persona.
+ * Abajo, el comprobante PDF del cliente: lo genera el
+ * Contador y lo descargan el Contador y el Carpintero.
  * Variables: $tipo, $tipoRuta, $pedido, $importe, $saldo,
- * $vencido, $pagos, $metodos, $datos, $errores, $esContador.
+ * $vencido, $pagos, $comprobante, $metodos, $datos,
+ * $errores, $esContador.
  * =====================================================
  */
 
@@ -21,6 +24,12 @@ $mostrarRegistro = true;
 
 // Liga al detalle del pedido para el Carpintero
 $urlPedido = View::url(($esReparacion ? '/reparaciones/' : '/proyectos/') . $idPedido);
+
+// Comprobante del cliente: generar (Contador) y descargar
+$urlGenerar = View::url('/pagos/' . $tipoRuta . '/' . $idPedido . '/comprobante');
+$urlComprobante = ($comprobante !== null)
+    ? View::url('/comprobantes/' . $comprobante['id_comprobante'] . '/pdf')
+    : '';
 ?>
 <a class="enlace-regreso" href="<?= e(View::url('/pagos')) ?>">
     <i class="bi bi-arrow-left" aria-hidden="true"></i>
@@ -84,6 +93,32 @@ $urlPedido = View::url(($esReparacion ? '/reparaciones/' : '/proyectos/') . $idP
         <section class="tarjeta-carpin">
             <h2 class="titulo-seccion">Pagos registrados</h2>
             <?php require __DIR__ . '/../layouts/_lista_pagos.php'; ?>
+
+            <!-- ===== Comprobante PDF del cliente (HU-28, CU-11 paso 4) ===== -->
+            <?php if ($comprobante !== null || ($esContador && $pagos !== [])): ?>
+                <div class="comprobante-pedido">
+                    <?php if ($esContador && $pagos !== []): ?>
+                        <form method="post" action="<?= e($urlGenerar) ?>">
+                            <?= Csrf::campo() ?>
+                            <button class="btn btn-carpin-accion" type="submit">
+                                <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i>
+                                Generar comprobante PDF
+                            </button>
+                        </form>
+                    <?php endif; ?>
+
+                    <?php if ($comprobante !== null): ?>
+                        <a class="btn btn-carpin-secundario" href="<?= e($urlComprobante) ?>">
+                            <i class="bi bi-download" aria-hidden="true"></i>
+                            Descargar <?= e($comprobante['folio']) ?>
+                        </a>
+                        <p class="texto-ayuda w-100 mb-0">
+                            Última versión: <?= e(fechaHora($comprobante['generada_en'])) ?>.
+                            Al generarlo de nuevo se actualizan los pagos con el mismo folio.
+                        </p>
+                    <?php endif; ?>
+                </div>
+            <?php endif; ?>
         </section>
     </div>
 
@@ -104,13 +139,14 @@ $urlPedido = View::url(($esReparacion ? '/reparaciones/' : '/proyectos/') . $idP
                         <label class="form-label" for="monto">Monto ($ MXN)</label>
                         <input
                             class="form-control <?= claseInvalida($errores, 'monto') ?>"
-                            type="number"
                             id="monto"
                             name="monto"
-                            min="0.01"
-                            max="<?= e(number_format($saldo, 2, '.', '')) ?>"
-                            step="0.01"
+                            type="text"
                             inputmode="decimal"
+                            maxlength="11"
+                            pattern="<?= e(Validacion::PATRON_MONTO) ?>"
+                            title="Solo números, con máximo 2 decimales"
+                            data-solo="decimal"
                             value="<?= e($datos['monto']) ?>"
                             required
                         >
@@ -162,6 +198,9 @@ $urlPedido = View::url(($esReparacion ? '/reparaciones/' : '/proyectos/') . $idP
                             type="text"
                             id="referencia"
                             name="referencia"
+                            pattern="<?= e(Validacion::PATRON_REFERENCIA) ?>"
+                            title="Letras, números, espacios, guion, punto y diagonal"
+                            data-solo="referencia"
                             maxlength="60"
                             placeholder="Ej. número de transferencia"
                             value="<?= e($datos['referencia']) ?>"

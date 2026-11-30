@@ -25,13 +25,16 @@ View::$titulo = 'Solicitar cotización';
                 <?= Csrf::campo() ?>
 
                 <div class="row g-3">
-                    <div class="col-12 col-md-4">
+                    <div class="col-12 col-md-6">
                         <label class="form-label" for="nombre">Nombre</label>
                         <input
                             class="form-control <?= claseInvalida($errores, 'nombre') ?>"
                             type="text"
                             id="nombre"
                             name="nombre"
+                            pattern="<?= e(Validacion::PATRON_NOMBRE) ?>"
+                            title="Solo letras, espacios, apóstrofo y guion (mínimo 2 letras)"
+                            data-solo="letras"
                             maxlength="120"
                             autocomplete="name"
                             value="<?= e($datos['nombre']) ?>"
@@ -40,20 +43,15 @@ View::$titulo = 'Solicitar cotización';
                         <?= mensajeError($errores, 'nombre') ?>
                     </div>
 
-                    <div class="col-12 col-md-4">
-                        <label class="form-label" for="telefono">Teléfono (10 dígitos)</label>
-                        <input
-                            class="form-control <?= claseInvalida($errores, 'telefono') ?>"
-                            type="tel"
-                            id="telefono"
-                            name="telefono"
-                            inputmode="numeric"
-                            maxlength="10"
-                            autocomplete="tel-national"
-                            value="<?= e($datos['telefono']) ?>"
-                            required
-                        >
-                        <?= mensajeError($errores, 'telefono') ?>
+                    <div class="col-12 col-md-6">
+                        <?php
+                        $campoTelefono = 'telefono';
+                        $etiquetaTelefono = 'Teléfono';
+                        $valorTelefono = $datos['telefono'];
+                        $valorLada = $datos['telefono_lada'] ?? '';
+                        $obligatorioTelefono = true;
+                        require __DIR__ . '/../layouts/_campo_telefono.php';
+                        ?>
                     </div>
 
                     <div class="col-12 col-md-4">
@@ -98,6 +96,9 @@ View::$titulo = 'Solicitar cotización';
                             type="text"
                             id="medidas"
                             name="medidas"
+                            pattern="<?= e(Validacion::PATRON_TEXTO) ?>"
+                            title="Letras, números y los signos . , - / ( ) # &quot;"
+                            data-solo="texto"
                             maxlength="100"
                             placeholder="Ej. 190 × 120 × 55"
                             value="<?= e($datos['medidas']) ?>"

@@ -32,9 +32,18 @@ View::$titulo = 'Nuevo proyecto';
     </div>
 <?php endif; ?>
 
+<?php if ($datos['id_presupuesto'] !== ''): ?>
+    <!-- Proyecto que viene de un presupuesto (RF-56, respuesta 14 de la Fase 4) -->
+    <div class="alert <?= isset($errores['id_presupuesto']) ? 'alert-danger' : 'alert-info' ?>">
+        <?= e($errores['id_presupuesto'] ?? 'Datos precargados del presupuesto: el precio es el '
+            . 'sugerido y lo puedes cambiar; la mano de obra será la del presupuesto.') ?>
+    </div>
+<?php endif; ?>
+
 <form method="post" action="<?= e(View::url('/proyectos')) ?>" novalidate>
     <?= Csrf::campo() ?>
     <input type="hidden" name="id_solicitud" value="<?= e($datos['id_solicitud']) ?>">
+    <input type="hidden" name="id_presupuesto" value="<?= e($datos['id_presupuesto']) ?>">
 
     <!-- ===== 1. Cliente ===== -->
     <?php require __DIR__ . '/_cliente_formulario.php'; ?>
@@ -51,6 +60,9 @@ View::$titulo = 'Nuevo proyecto';
                     type="text"
                     id="tipo_mueble"
                     name="tipo_mueble"
+                    pattern="<?= e(Validacion::PATRON_TEXTO) ?>"
+                    title="Letras, números y los signos . , - / ( ) # &quot;"
+                    data-solo="texto"
                     maxlength="60"
                     placeholder="Mesa, silla, ropero…"
                     value="<?= e($datos['tipo_mueble']) ?>"
@@ -65,6 +77,9 @@ View::$titulo = 'Nuevo proyecto';
                     type="text"
                     id="madera"
                     name="madera"
+                    pattern="<?= e(Validacion::PATRON_TEXTO) ?>"
+                    title="Letras, números y los signos . , - / ( ) # &quot;"
+                    data-solo="texto"
                     maxlength="60"
                     placeholder="Pino, cedro, roble, MDF…"
                     value="<?= e($datos['madera']) ?>"
@@ -99,12 +114,15 @@ View::$titulo = 'Nuevo proyecto';
                     </label>
                     <input
                         class="form-control <?= claseInvalida($errores, $campo) ?>"
-                        type="number"
                         id="<?= e($campo) ?>"
                         name="<?= e($campo) ?>"
-                        min="0.1"
-                        step="0.1"
+                        type="text"
                         inputmode="decimal"
+                        maxlength="7"
+                        pattern="<?= e(Validacion::PATRON_MEDIDA) ?>"
+                        title="Número mayor a 0, con máximo 1 decimal"
+                        data-solo="decimal"
+                        data-decimales="1"
                         value="<?= e($datos[$campo]) ?>"
                     >
                     <?= mensajeError($errores, $campo) ?>
@@ -145,6 +163,9 @@ View::$titulo = 'Nuevo proyecto';
                     type="text"
                     id="color"
                     name="color"
+                    pattern="<?= e(Validacion::PATRON_TEXTO) ?>"
+                    title="Letras, números y los signos . , - / ( ) # &quot;"
+                    data-solo="texto"
                     maxlength="60"
                     value="<?= e($datos['color']) ?>"
                 >
@@ -158,6 +179,9 @@ View::$titulo = 'Nuevo proyecto';
                     type="text"
                     id="granulado_lija"
                     name="granulado_lija"
+                    pattern="<?= e(Validacion::PATRON_GRANULADO) ?>"
+                    title="Números separados por guion, ej. 80-120-220"
+                    data-solo="granulado"
                     maxlength="40"
                     placeholder="Ej. 80-120-220"
                     value="<?= e($datos['granulado_lija']) ?>"
@@ -236,12 +260,14 @@ View::$titulo = 'Nuevo proyecto';
                 <label class="form-label" for="precio">Precio ($ MXN)</label>
                 <input
                     class="form-control <?= claseInvalida($errores, 'precio') ?>"
-                    type="number"
                     id="precio"
                     name="precio"
-                    min="0.01"
-                    step="0.01"
+                    type="text"
                     inputmode="decimal"
+                    maxlength="11"
+                    pattern="<?= e(Validacion::PATRON_MONTO) ?>"
+                    title="Solo números, con máximo 2 decimales"
+                    data-solo="decimal"
                     value="<?= e($datos['precio']) ?>"
                 >
                 <?= mensajeError($errores, 'precio') ?>
@@ -251,12 +277,14 @@ View::$titulo = 'Nuevo proyecto';
                 <label class="form-label" for="anticipo">Anticipo ($ MXN)</label>
                 <input
                     class="form-control <?= claseInvalida($errores, 'anticipo') ?>"
-                    type="number"
                     id="anticipo"
                     name="anticipo"
-                    min="0"
-                    step="0.01"
+                    type="text"
                     inputmode="decimal"
+                    maxlength="11"
+                    pattern="<?= e(Validacion::PATRON_MONTO) ?>"
+                    title="Solo números, con máximo 2 decimales"
+                    data-solo="decimal"
                     placeholder="0.00"
                     value="<?= e($datos['anticipo']) ?>"
                 >

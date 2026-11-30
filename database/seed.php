@@ -97,23 +97,23 @@ try {
 
     // El Administrador queda fuera de la nómina (forma_pago NULL)
     insertar($db, $sqlTrabajador, [
-        $idUsuarioAdmin, 'Administrador General', '2281000001', null, null, null,
+        $idUsuarioAdmin, 'Administrador General', '+52 2281000001', null, null, null,
     ]);
 
     $idCarpintero = insertar($db, $sqlTrabajador, [
-        $idUsuarioCarpintero, 'Carlos Hernández', '2281000002', 'DIA', null, '500.00',
+        $idUsuarioCarpintero, 'Carlos Hernández', '+52 2281000002', 'DIA', null, '500.00',
     ]);
 
     $idLijador = insertar($db, $sqlTrabajador, [
-        $idUsuarioLijador, 'Juan Pérez', '2281000003', 'PROYECTO', null, null,
+        $idUsuarioLijador, 'Juan Pérez', '+52 2281000003', 'PROYECTO', null, null,
     ]);
 
     $idPintor = insertar($db, $sqlTrabajador, [
-        $idUsuarioPintor, 'Ana Ruiz', '2281000004', 'HORA', '60.00', null,
+        $idUsuarioPintor, 'Ana Ruiz', '+52 2281000004', 'HORA', '60.00', null,
     ]);
 
     insertar($db, $sqlTrabajador, [
-        $idUsuarioContador, 'Laura Gómez', '2281000005', 'DIA', null, '450.00',
+        $idUsuarioContador, 'Laura Gómez', '+52 2281000005', 'DIA', null, '450.00',
     ]);
 
     /* ===== Cliente de prueba ===== */
@@ -121,7 +121,7 @@ try {
     $idCliente = insertar(
         $db,
         'INSERT INTO cliente (id_usuario, nombre_completo, telefono) VALUES (?, ?, ?)',
-        [$idUsuarioCliente, 'María López', '2281234567']
+        [$idUsuarioCliente, 'María López', '+52 2281234567']
     );
 
     /* ===== Catálogo de ejemplo (sin imagen) ===== */

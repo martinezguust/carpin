@@ -34,6 +34,9 @@ $tieneLogo = ($negocio['logo_ruta'] ?? null) !== null;
                             type="text"
                             id="nombre_negocio"
                             name="nombre_negocio"
+                            pattern="<?= e(Validacion::PATRON_TEXTO) ?>"
+                            title="Letras, números y los signos . , - / ( ) # &quot;"
+                            data-solo="texto"
                             maxlength="100"
                             value="<?= e($datos['nombre_negocio']) ?>"
                             required
@@ -66,51 +69,45 @@ $tieneLogo = ($negocio['logo_ruta'] ?? null) !== null;
                         <?= mensajeError($errores, 'direccion') ?>
                     </div>
 
-                    <div class="col-12 col-md-8">
+                    <div class="col-12">
                         <label class="form-label" for="horario">Horario</label>
                         <input
                             class="form-control <?= claseInvalida($errores, 'horario') ?>"
                             type="text"
                             id="horario"
                             name="horario"
+                            pattern="<?= e(Validacion::PATRON_TEXTO) ?>"
+                            title="Letras, números y los signos . , - / ( ) # &quot;"
+                            data-solo="texto"
                             maxlength="150"
                             value="<?= e($datos['horario']) ?>"
                         >
                         <?= mensajeError($errores, 'horario') ?>
                     </div>
 
-                    <div class="col-12 col-md-4">
-                        <label class="form-label" for="telefono">Teléfono (10 dígitos)</label>
-                        <input
-                            class="form-control <?= claseInvalida($errores, 'telefono') ?>"
-                            type="tel"
-                            id="telefono"
-                            name="telefono"
-                            inputmode="numeric"
-                            maxlength="10"
-                            value="<?= e($datos['telefono']) ?>"
-                        >
-                        <?= mensajeError($errores, 'telefono') ?>
+                    <div class="col-12 col-md-6">
+                        <?php
+                        $campoTelefono = 'telefono';
+                        $etiquetaTelefono = 'Teléfono (opcional)';
+                        $valorTelefono = $datos['telefono'];
+                        $valorLada = $datos['telefono_lada'] ?? '';
+                        $obligatorioTelefono = false;
+                        require __DIR__ . '/../layouts/_campo_telefono.php';
+                        ?>
                     </div>
 
-                    <div class="col-12 col-md-5">
-                        <label class="form-label" for="whatsapp">
-                            WhatsApp (formato internacional)
-                        </label>
-                        <input
-                            class="form-control <?= claseInvalida($errores, 'whatsapp') ?>"
-                            type="tel"
-                            id="whatsapp"
-                            name="whatsapp"
-                            inputmode="numeric"
-                            maxlength="15"
-                            placeholder="Ej. 5212281234567"
-                            value="<?= e($datos['whatsapp']) ?>"
-                        >
-                        <?= mensajeError($errores, 'whatsapp') ?>
+                    <div class="col-12 col-md-6">
+                        <?php
+                        $campoTelefono = 'whatsapp';
+                        $etiquetaTelefono = 'WhatsApp (opcional)';
+                        $valorTelefono = $datos['whatsapp'];
+                        $valorLada = $datos['whatsapp_lada'] ?? '';
+                        $obligatorioTelefono = false;
+                        require __DIR__ . '/../layouts/_campo_telefono.php';
+                        ?>
                     </div>
 
-                    <div class="col-12 col-md-7">
+                    <div class="col-12">
                         <label class="form-label" for="mensaje_whatsapp">
                             Mensaje predefinido de WhatsApp
                         </label>

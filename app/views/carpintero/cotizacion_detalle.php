@@ -14,6 +14,7 @@ View::$titulo = 'Solicitud de cotización';
 $idSolicitud = (int) $solicitud['id_solicitud'];
 $urlEstado = View::url('/cotizaciones/' . $idSolicitud . '/estado');
 $urlConvertir = View::url('/proyectos/nuevo?cotizacion=' . $idSolicitud);
+$urlPresupuesto = View::url('/presupuestos/nuevo?cotizacion=' . $idSolicitud);
 ?>
 <a class="enlace-regreso" href="<?= e(View::url('/cotizaciones')) ?>">
     <i class="bi bi-arrow-left" aria-hidden="true"></i>
@@ -33,7 +34,7 @@ $urlConvertir = View::url('/proyectos/nuevo?cotizacion=' . $idSolicitud);
             <dl class="lista-datos mb-0">
                 <dt>Teléfono</dt>
                 <dd>
-                    <a href="tel:<?= e($solicitud['telefono']) ?>">
+                    <a href="<?= e(enlaceTelefono($solicitud['telefono'])) ?>">
                         <?= e($solicitud['telefono']) ?>
                     </a>
                 </dd>
@@ -66,6 +67,10 @@ $urlConvertir = View::url('/proyectos/nuevo?cotizacion=' . $idSolicitud);
                             </button>
                         </form>
                     <?php endif; ?>
+
+                    <a class="btn btn-carpin-secundario" href="<?= e($urlPresupuesto) ?>">
+                        Generar presupuesto
+                    </a>
 
                     <a class="btn btn-carpin-primario" href="<?= e($urlConvertir) ?>">
                         Convertir en proyecto

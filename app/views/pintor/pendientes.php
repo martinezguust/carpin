@@ -139,6 +139,9 @@ $ahora = date('Y-m-d\TH:i');
                             type="text"
                             id="producto<?= e($idProyecto) ?>"
                             name="producto"
+                            pattern="<?= e(Validacion::PATRON_TEXTO) ?>"
+                            title="Letras, números y los signos . , - / ( ) # &quot;"
+                            data-solo="texto"
                             maxlength="80"
                             value="<?= e($ficha['producto']) ?>"
                             required
@@ -181,13 +184,14 @@ $ahora = date('Y-m-d\TH:i');
                         </label>
                         <input
                             class="form-control mb-2"
-                            type="number"
                             id="horas<?= e($idProyecto) ?>"
                             name="horas"
-                            min="0.01"
-                            max="999.99"
-                            step="0.01"
+                            type="text"
                             inputmode="decimal"
+                            maxlength="11"
+                            pattern="<?= e(Validacion::PATRON_MONTO) ?>"
+                            title="Solo números, con máximo 2 decimales"
+                            data-solo="decimal"
                             required
                         >
                         <button class="btn btn-carpin-primario w-100" type="submit">

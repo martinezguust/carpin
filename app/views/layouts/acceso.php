@@ -33,6 +33,8 @@
     <script
         src="<?= e(View::url('assets/vendor/bootstrap/js/bootstrap.bundle.min.js')) ?>"
     ></script>
+    <!-- Bloqueo de caracteres no válidos en los campos con formato -->
+    <script src="<?= e(View::url('assets/js/app.js')) ?>"></script>
 </body>
 
 </html>

@@ -29,10 +29,24 @@ function e(mixed $texto): string {
  * Da formato de moneda en pesos mexicanos con 2 decimales.
  *
  * Recibe: $monto, número o texto numérico (null se toma como 0).
- * Devuelve: texto como "$12,500.00".
+ * Devuelve: texto como "$12,500.00" (o "-$500.00" si es negativo).
  */
 function dinero(mixed $monto): string {
-    return '$' . number_format((float) ($monto ?? 0), 2, '.', ',');
+    $valor = round((float) ($monto ?? 0), 2);
+    $signo = ($valor < 0) ? '-' : '';
+
+    return $signo . '$' . number_format(abs($valor), 2, '.', ',');
+}
+
+/**
+ * Arma el enlace "tel:" de un teléfono guardado con lada, ej.
+ * "+52 2281234567" → "tel:+522281234567".
+ *
+ * Recibe: $telefono, texto guardado o null.
+ * Devuelve: el enlace para el atributo href.
+ */
+function enlaceTelefono(?string $telefono): string {
+    return 'tel:' . preg_replace('/[^0-9+]/', '', (string) $telefono);
 }
 
 /**

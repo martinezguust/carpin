@@ -99,9 +99,10 @@ class ProyectoController extends Controller {
     /**
      * Muestra el formulario de nuevo proyecto. Si viene de "Convertir en
      * proyecto", precarga los datos de la solicitud de cotización (RF-14,
-     * respuesta 13 de la Fase 2).
+     * respuesta 13 de la Fase 2) o del presupuesto (RF-56, respuesta 14
+     * de la Fase 4).
      *
-     * Recibe: nada (usa $_GET['cotizacion'], opcional).
+     * Recibe: nada (usa $_GET['cotizacion'] o $_GET['presupuesto'], opcionales).
      * Devuelve: nada.
      */
     public function nuevo(): void {
@@ -109,6 +110,7 @@ class ProyectoController extends Controller {
 
         $datos = $this->datosVacios();
         $idCotizacion = (string) ($_GET['cotizacion'] ?? '');
+        $idPresupuesto = (string) ($_GET['presupuesto'] ?? '');
 
         if (ctype_digit($idCotizacion)) {
             $solicitud = $this->solicitudConvertible((int) $idCotizacion);
@@ -119,6 +121,15 @@ class ProyectoController extends Controller {
             }
 
             $datos = array_merge($datos, $this->precargaDeSolicitud($solicitud));
+        } elseif (ctype_digit($idPresupuesto)) {
+            $presupuesto = $this->presupuestoConvertible((int) $idPresupuesto);
+
+            if ($presupuesto === null) {
+                Flash::agregar('error', 'Ese presupuesto ya se convirtió en proyecto.');
+                $this->redirigir('/presupuestos');
+            }
+
+            $datos = array_merge($datos, $this->precargaDePresupuesto($presupuesto));
         }
 
         $this->mostrarFormulario($datos, []);
@@ -148,6 +159,7 @@ class ProyectoController extends Controller {
         $hoy = date('Y-m-d');
         $idUsuarioActual = (int) Auth::id();
         $idSolicitud = ($datos['id_solicitud'] !== '') ? (int) $datos['id_solicitud'] : null;
+        $idPresupuesto = ($datos['id_presupuesto'] !== '') ? (int) $datos['id_presupuesto'] : null;
 
         $db = Database::get();
 
@@ -169,6 +181,7 @@ class ProyectoController extends Controller {
                 'folio'               => $folio,
                 'id_cliente'          => $idCliente,
                 'id_solicitud'        => $idSolicitud,
+                'id_presupuesto'      => $idPresupuesto,
                 'tipo_mueble'         => $datos['tipo_mueble'],
                 'descripcion'         => $this->nuloSiVacio($datos['descripcion']),
                 'alto_cm'             => $this->nuloSiVacio($datos['alto_cm']),
@@ -426,15 +439,17 @@ class ProyectoController extends Controller {
     private function datosVacios(): array {
         $campos = [
             'tipo_cliente', 'id_cliente', 'cliente_nombre', 'cliente_telefono',
-            'cliente_correo', 'cliente_direccion', 'cliente_username', 'cliente_password',
-            'tipo_mueble', 'descripcion', 'alto_cm', 'ancho_cm', 'fondo_cm', 'madera',
+            'cliente_telefono_lada', 'cliente_correo', 'cliente_direccion',
+            'cliente_username', 'cliente_password', 'tipo_mueble', 'descripcion',
+            'alto_cm', 'ancho_cm', 'fondo_cm', 'madera',
             'acabado', 'color', 'granulado_lija', 'ficha_producto', 'ficha_notas',
             'fecha_entrega', 'fecha_limite_pago', 'precio', 'anticipo', 'metodo_anticipo',
-            'id_solicitud',
+            'id_solicitud', 'id_presupuesto',
         ];
 
         $datos = array_fill_keys($campos, '');
         $datos['tipo_cliente'] = 'nuevo';
+        $datos['cliente_telefono_lada'] = Validacion::LADA_OMISION;
 
         return $datos;
     }
@@ -493,13 +508,26 @@ class ProyectoController extends Controller {
             $errores['id_solicitud'] = 'La solicitud de cotización ya no se puede convertir.';
         }
 
-        /* --- Mueble --- */
-        if ($datos['tipo_mueble'] === '' || mb_strlen($datos['tipo_mueble']) > 60) {
-            $errores['tipo_mueble'] = 'Escribe el tipo de mueble (máximo 60 caracteres).';
+        /* --- Presupuesto de origen (opcional, se convierte una sola vez) --- */
+        $presupuestoValido = $datos['id_presupuesto'] === ''
+            || (ctype_digit($datos['id_presupuesto'])
+                && $this->presupuestoConvertible((int) $datos['id_presupuesto']) !== null);
+
+        if (!$presupuestoValido) {
+            $errores['id_presupuesto'] = 'Ese presupuesto ya se convirtió en proyecto.';
         }
 
-        if ($datos['madera'] === '' || mb_strlen($datos['madera']) > 60) {
-            $errores['madera'] = 'Escribe el tipo de madera (máximo 60 caracteres).';
+        /* --- Mueble (reglas de formato de Validacion) --- */
+        $error = Validacion::texto($datos['tipo_mueble'], 'el tipo de mueble', true, 60);
+
+        if ($error !== null) {
+            $errores['tipo_mueble'] = $error;
+        }
+
+        $error = Validacion::texto($datos['madera'], 'el tipo de madera', true, 60);
+
+        if ($error !== null) {
+            $errores['madera'] = $error;
         }
 
         if (mb_strlen($datos['descripcion']) > 2000) {
@@ -513,14 +541,10 @@ class ProyectoController extends Controller {
         ];
 
         foreach ($medidas as $campo => $nombre) {
-            $valor = $datos[$campo];
+            $error = Validacion::medida($datos[$campo], "el {$nombre}");
 
-            if ($valor === '') {
-                continue;
-            }
-
-            if (!is_numeric($valor) || (float) $valor <= 0 || (float) $valor > self::MAX_MEDIDA) {
-                $errores[$campo] = "El {$nombre} debe ser un número mayor a 0.";
+            if ($error !== null) {
+                $errores[$campo] = $error;
             }
         }
 
@@ -528,12 +552,16 @@ class ProyectoController extends Controller {
             $errores['acabado'] = 'Elige un acabado de la lista.';
         }
 
-        if (mb_strlen($datos['color']) > 60) {
-            $errores['color'] = 'El color no puede pasar de 60 caracteres.';
+        $error = Validacion::texto($datos['color'], 'el color', false, 60);
+
+        if ($error !== null) {
+            $errores['color'] = $error;
         }
 
-        if (mb_strlen($datos['granulado_lija']) > 40) {
-            $errores['granulado_lija'] = 'El granulado no puede pasar de 40 caracteres.';
+        $error = Validacion::granulado($datos['granulado_lija']);
+
+        if ($error !== null) {
+            $errores['granulado_lija'] = $error;
         }
 
         $productoValido = in_array($datos['ficha_producto'], self::PRODUCTOS_FICHA, true);
@@ -560,25 +588,27 @@ class ProyectoController extends Controller {
         }
 
         /* --- Precio y anticipo (CU-03, A2) --- */
-        $precioValido = is_numeric($datos['precio'])
-            && (float) $datos['precio'] > 0
-            && (float) $datos['precio'] <= self::MAX_MONTO;
+        $errorPrecio = Validacion::monto($datos['precio'], 'el precio', false, self::MAX_MONTO);
+        $precioValido = $errorPrecio === null;
 
         if (!$precioValido) {
-            $errores['precio'] = 'Escribe un precio mayor a $0.00.';
+            $errores['precio'] = $errorPrecio;
         }
 
         $anticipo = $datos['anticipo'];
+        $errorAnticipo = ($anticipo === '')
+            ? null
+            : Validacion::monto($anticipo, 'el anticipo', true, self::MAX_MONTO);
 
-        if ($anticipo !== '' && (!is_numeric($anticipo) || (float) $anticipo < 0)) {
-            $errores['anticipo'] = 'El anticipo debe ser un número igual o mayor a $0.00.';
+        if ($errorAnticipo !== null) {
+            $errores['anticipo'] = $errorAnticipo;
         } elseif ($precioValido && $anticipo !== ''
             && PagoService::aCentavos($anticipo) > PagoService::aCentavos($datos['precio'])) {
             $errores['anticipo'] = 'El anticipo no puede ser mayor al precio.';
         }
 
         // Método del anticipo: obligatorio solo si el anticipo es mayor a 0 (SRS 5.4)
-        $hayAnticipo = $anticipo !== '' && is_numeric($anticipo) && (float) $anticipo > 0;
+        $hayAnticipo = $errorAnticipo === null && PagoService::aCentavos($anticipo) > 0;
 
         if ($hayAnticipo && !isset(PagoCliente::METODOS[$datos['metodo_anticipo']])) {
             $errores['metodo_anticipo'] = 'Elige el método del anticipo.';
@@ -609,6 +639,59 @@ class ProyectoController extends Controller {
     }
 
     /**
+     * Busca un presupuesto que todavía no se convierte en proyecto
+     * (respuesta 12 de la Fase 4: una sola vez).
+     *
+     * Recibe: $idPresupuesto.
+     * Devuelve: datos del presupuesto, o null si no existe o ya se convirtió.
+     */
+    private function presupuestoConvertible(int $idPresupuesto): ?array {
+        $presupuesto = (new Presupuesto())->buscarPorId($idPresupuesto);
+
+        if ($presupuesto === null || $presupuesto['id_proyecto'] !== null) {
+            return null;
+        }
+
+        return $presupuesto;
+    }
+
+    /**
+     * Arma los valores que se precargan al convertir un presupuesto
+     * (respuesta 14 de la Fase 4): el total como precio sugerido, la
+     * descripción y el cliente (existente, o nuevo con el nombre escrito).
+     * Si el presupuesto vino de una solicitud todavía abierta, también se
+     * liga y se precargan sus datos de contacto.
+     *
+     * Recibe: $presupuesto, datos del presupuesto.
+     * Devuelve: valores del formulario a precargar.
+     */
+    private function precargaDePresupuesto(array $presupuesto): array {
+        $datos = [];
+
+        if ($presupuesto['id_solicitud'] !== null) {
+            $solicitud = $this->solicitudConvertible((int) $presupuesto['id_solicitud']);
+
+            if ($solicitud !== null) {
+                $datos = $this->precargaDeSolicitud($solicitud);
+            }
+        }
+
+        if ($presupuesto['id_cliente'] !== null) {
+            $datos['tipo_cliente'] = 'existente';
+            $datos['id_cliente'] = (string) $presupuesto['id_cliente'];
+        } else {
+            $datos['tipo_cliente'] = 'nuevo';
+            $datos['cliente_nombre'] = (string) $presupuesto['nombre_cliente'];
+        }
+
+        $datos['id_presupuesto'] = (string) $presupuesto['id_presupuesto'];
+        $datos['descripcion'] = $presupuesto['descripcion'];
+        $datos['precio'] = (string) $presupuesto['total'];
+
+        return $datos;
+    }
+
+    /**
      * Arma los valores que se precargan al convertir una solicitud
      * (respuesta 13): nombre, teléfono y correo para el cliente nuevo; el
      * producto como tipo de mueble; la descripción y las medidas juntas.
@@ -623,14 +706,18 @@ class ProyectoController extends Controller {
             $descripcion .= "\nMedidas: " . $solicitud['medidas'];
         }
 
+        // El teléfono se guardó con lada: se separa para el formulario
+        [$lada, $telefono] = Validacion::separarTelefono($solicitud['telefono']);
+
         return [
-            'id_solicitud'     => (string) $solicitud['id_solicitud'],
-            'tipo_cliente'     => 'nuevo',
-            'cliente_nombre'   => $solicitud['nombre'],
-            'cliente_telefono' => $solicitud['telefono'],
-            'cliente_correo'   => (string) $solicitud['correo'],
-            'tipo_mueble'      => mb_substr((string) $solicitud['producto_nombre'], 0, 60),
-            'descripcion'      => $descripcion,
+            'id_solicitud'          => (string) $solicitud['id_solicitud'],
+            'tipo_cliente'          => 'nuevo',
+            'cliente_nombre'        => $solicitud['nombre'],
+            'cliente_telefono'      => $telefono,
+            'cliente_telefono_lada' => $lada,
+            'cliente_correo'        => (string) $solicitud['correo'],
+            'tipo_mueble'           => mb_substr((string) $solicitud['producto_nombre'], 0, 60),
+            'descripcion'           => $descripcion,
         ];
     }
 

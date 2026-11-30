@@ -5,7 +5,7 @@
  * Detalle de un material (RF-37, RF-38): existencia, mínimo
  * y costo; formularios de entrada (compra) y salida
  * (consumo en un proyecto o reparación) e historial de
- * movimientos. El Pintor no cambia costos (RN-08).
+ * movimientos. El Pintor no cambia costos (decisión de la Fase 3).
  * Variables: $material, $movimientos, $esPintor, $destinos,
  * $destinoElegido.
  * =====================================================
@@ -108,12 +108,14 @@ $hayDestinos = $destinos['PRY'] !== [] || $destinos['REP'] !== [];
                     </label>
                     <input
                         class="form-control mb-3"
-                        type="number"
                         id="cantidadEntrada"
                         name="cantidad"
-                        min="0.01"
-                        step="0.01"
+                        type="text"
                         inputmode="decimal"
+                        maxlength="11"
+                        pattern="<?= e(Validacion::PATRON_MONTO) ?>"
+                        title="Solo números, con máximo 2 decimales"
+                        data-solo="decimal"
                         required
                     >
 
@@ -123,12 +125,14 @@ $hayDestinos = $destinos['PRY'] !== [] || $destinos['REP'] !== [];
                         </label>
                         <input
                             class="form-control mb-1"
-                            type="number"
                             id="costoEntrada"
                             name="costo_unitario"
-                            min="0"
-                            step="0.01"
+                            type="text"
                             inputmode="decimal"
+                            maxlength="11"
+                            pattern="<?= e(Validacion::PATRON_MONTO) ?>"
+                            title="Solo números, con máximo 2 decimales"
+                            data-solo="decimal"
                             value="<?= e($material['costo_unitario']) ?>"
                             required
                         >
@@ -175,12 +179,14 @@ $hayDestinos = $destinos['PRY'] !== [] || $destinos['REP'] !== [];
                         </label>
                         <input
                             class="form-control mb-3"
-                            type="number"
                             id="cantidadSalida"
                             name="cantidad"
-                            min="0.01"
-                            step="0.01"
+                            type="text"
                             inputmode="decimal"
+                            maxlength="11"
+                            pattern="<?= e(Validacion::PATRON_MONTO) ?>"
+                            title="Solo números, con máximo 2 decimales"
+                            data-solo="decimal"
                             required
                         >
 

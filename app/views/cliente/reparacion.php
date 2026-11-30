@@ -4,9 +4,10 @@
  * Carpintería Carpin – app/views/cliente/reparacion.php
  * Estado de una reparación para su dueño (RF-36, RN-05):
  * gráfica de dona con el avance, estados, aviso de "listo
- * para recoger", fotos y resumen de pago.
+ * para recoger", fotos y resumen de pago con sus pagos y la
+ * descarga del comprobante PDF cuando exista.
  * Variables: $reparacion, $estados, $imagenes, $saldo,
- * $mensajeListo.
+ * $mensajeListo, $pagos, $comprobante.
  * =====================================================
  */
 
@@ -84,6 +85,8 @@ $posicionActual = array_search($estadoActual, $llavesEstados, true);
             <h3 class="subtitulo-seccion mt-4">Pagos realizados</h3>
             <?php $mostrarRegistro = false; ?>
             <?php require __DIR__ . '/../layouts/_lista_pagos.php'; ?>
+
+            <?php require __DIR__ . '/_comprobante_cliente.php'; ?>
         </section>
 
     </div>

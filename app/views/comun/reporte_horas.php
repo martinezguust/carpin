@@ -3,8 +3,8 @@
  * =====================================================
  * Carpintería Carpin – app/views/comun/reporte_horas.php
  * Reporte de total de horas por trabajador en un periodo
- * (RF-47), para el Contador y el Carpintero. El PDF se
- * agrega en la Fase 4.
+ * (RF-47), para el Contador y el Carpintero, con su
+ * descarga en PDF (RF-58).
  * Variables: $filas, $desde, $hasta, $error.
  * =====================================================
  */
@@ -18,8 +18,28 @@ foreach ($filas as $fila) {
     $totalHoras += (int) round((float) $fila['horas'] * 100);
     $totalDias += (int) $fila['dias'];
 }
+
+// El PDF lleva el mismo periodo que se consulta
+$urlPdf = View::url('/reportes/horas/pdf?' . http_build_query([
+    'desde' => $desde,
+    'hasta' => $hasta,
+]));
 ?>
-<h1 class="titulo-pagina">Reportes: horas por trabajador</h1>
+<a class="enlace-regreso" href="<?= e(View::url('/reportes')) ?>">
+    <i class="bi bi-arrow-left" aria-hidden="true"></i>
+    Reportes
+</a>
+
+<div class="encabezado-pagina">
+    <h1 class="titulo-pagina mb-0">Horas por trabajador</h1>
+
+    <?php if ($error === null): ?>
+        <a class="btn btn-carpin-secundario" href="<?= e($urlPdf) ?>">
+            <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i>
+            Descargar PDF
+        </a>
+    <?php endif; ?>
+</div>
 
 <form class="filtros" method="get" action="<?= e(View::url('/reportes/horas')) ?>">
     <div class="filtros__campo">

@@ -4,15 +4,14 @@
  * Carpintería Carpin – app/views/comun/porcentajes.php
  * Porcentajes (HU-30): mano de obra por rol en el pago por
  * proyecto (RF-44, deben sumar 100 %) y mano de obra y
- * ganancia de los presupuestos (RF-55). Para el Carpintero
- * ("Precios y porcentajes") también muestra las tarifas de
- * los trabajadores (respuesta 16).
+ * ganancia de los presupuestos (RF-55). Solo el Contador
+ * (RN-08 actualizada en la Fase 4).
  * Variables: $porcentajesRol, $datosRol, $datosPresupuesto,
- * $errores, $esCarpintero, $trabajadores.
+ * $errores.
  * =====================================================
  */
 
-View::$titulo = $esCarpintero ? 'Precios y porcentajes' : 'Porcentajes';
+View::$titulo = 'Porcentajes';
 ?>
 <h1 class="titulo-pagina"><?= e(View::$titulo) ?></h1>
 
@@ -46,13 +45,14 @@ View::$titulo = $esCarpintero ? 'Precios y porcentajes' : 'Porcentajes';
                         </label>
                         <input
                             class="form-control <?= claseInvalida($errores, $campoError) ?>"
-                            type="number"
                             id="porcentaje<?= e($idRol) ?>"
                             name="porcentaje[<?= e($idRol) ?>]"
-                            min="0"
-                            max="100"
-                            step="0.01"
+                            type="text"
                             inputmode="decimal"
+                            maxlength="6"
+                            pattern="<?= e(Validacion::PATRON_MONTO) ?>"
+                            title="Número de 0 a 100, con máximo 2 decimales"
+                            data-solo="decimal"
                             value="<?= e($datosRol[$idRol] ?? '') ?>"
                             required
                         >
@@ -87,13 +87,14 @@ View::$titulo = $esCarpintero ? 'Precios y porcentajes' : 'Porcentajes';
                     <label class="form-label" for="pct_mano_obra">Mano de obra (%)</label>
                     <input
                         class="form-control <?= claseInvalida($errores, 'pct_mano_obra') ?>"
-                        type="number"
                         id="pct_mano_obra"
                         name="pct_mano_obra"
-                        min="0"
-                        max="100"
-                        step="0.01"
+                        type="text"
                         inputmode="decimal"
+                        maxlength="6"
+                        pattern="<?= e(Validacion::PATRON_MONTO) ?>"
+                        title="Número de 0 a 100, con máximo 2 decimales"
+                        data-solo="decimal"
                         value="<?= e($datosPresupuesto['pct_mano_obra']) ?>"
                         required
                     >
@@ -104,13 +105,14 @@ View::$titulo = $esCarpintero ? 'Precios y porcentajes' : 'Porcentajes';
                     <label class="form-label" for="pct_ganancia">Ganancia (%)</label>
                     <input
                         class="form-control <?= claseInvalida($errores, 'pct_ganancia') ?>"
-                        type="number"
                         id="pct_ganancia"
                         name="pct_ganancia"
-                        min="0"
-                        max="100"
-                        step="0.01"
+                        type="text"
                         inputmode="decimal"
+                        maxlength="6"
+                        pattern="<?= e(Validacion::PATRON_MONTO) ?>"
+                        title="Número de 0 a 100, con máximo 2 decimales"
+                        data-solo="decimal"
                         value="<?= e($datosPresupuesto['pct_ganancia']) ?>"
                         required
                     >
@@ -125,9 +127,3 @@ View::$titulo = $esCarpintero ? 'Precios y porcentajes' : 'Porcentajes';
     </div>
 
 </div>
-
-<?php if ($esCarpintero): ?>
-    <!-- ===== Tarifas de los trabajadores (respuesta 16) ===== -->
-    <h2 class="titulo-seccion mt-5">Tarifas de los trabajadores</h2>
-    <?php require __DIR__ . '/_tabla_trabajadores.php'; ?>
-<?php endif; ?>

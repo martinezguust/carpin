@@ -99,6 +99,12 @@ $router->get('/porcentajes', 'NominaController@porcentajes');
 $router->post('/porcentajes/roles', 'NominaController@guardarPorcentajesRol');
 $router->post('/porcentajes/presupuestos', 'NominaController@guardarPorcentajesPresupuesto');
 
+/* ===== Contador: nómina del periodo y recibos (HU-13) ===== */
+$router->get('/nomina', 'NominaController@nomina');
+$router->post('/nomina', 'NominaController@registrarNomina');
+$router->get('/nomina/{id}', 'NominaController@detalleNomina');
+$router->get('/nomina/{id}/recibos/{trabajador}', 'NominaController@recibo');
+
 /* ===== Inventario (HU-07, HU-16) ===== */
 $router->get('/inventario', 'InventarioController@index');
 $router->get('/inventario/nuevo', 'InventarioController@nuevo');
@@ -122,10 +128,42 @@ $router->post('/asistencia', 'AsistenciaController@guardar');
 $router->post('/asistencia/{id}/eliminar', 'AsistenciaController@eliminar');
 $router->get('/reportes/horas', 'AsistenciaController@reporteHoras');
 
+/* ===== Reportes y costos por proyecto (HU-11A, RF-57, RF-58) ===== */
+$router->get('/reportes', 'ReporteController@index');
+$router->get('/reportes/costos', 'ReporteController@costos');
+$router->get('/reportes/{reporte}/pdf', 'ReporteController@pdf');
+
 /* ===== Pagos de clientes y finanzas (HU-27, HU-15) ===== */
 $router->get('/pagos', 'PagoController@index');
 $router->get('/pagos/{tipo}/{id}', 'PagoController@detalle');
 $router->post('/pagos/{tipo}/{id}', 'PagoController@registrar');
+
+/* ===== Comprobante del cliente en PDF (HU-28) ===== */
+$router->post('/pagos/{tipo}/{id}/comprobante', 'PagoController@generarComprobante');
+$router->get('/comprobantes', 'PagoController@comprobantes');
+$router->get('/comprobantes/{id}/pdf', 'PagoController@descargarComprobante');
+
+/* ===== Contador y Carpintero: presupuestos (HU-14A) ===== */
+$router->get('/presupuestos', 'PresupuestoController@index');
+$router->get('/presupuestos/nuevo', 'PresupuestoController@nuevo');
+$router->post('/presupuestos', 'PresupuestoController@guardar');
+$router->get('/presupuestos/{id}', 'PresupuestoController@detalle');
+$router->get('/presupuestos/{id}/pdf', 'PresupuestoController@pdf');
+
+/* ===== Contador: proveedores y comprobantes (HU-12A, HU-12B) ===== */
+$router->get('/proveedores', 'ProveedorController@index');
+$router->get('/proveedores/nuevo', 'ProveedorController@nuevo');
+$router->post('/proveedores', 'ProveedorController@guardar');
+$router->get('/proveedores/comprobantes', 'ProveedorController@comprobantes');
+$router->get('/proveedores/comprobantes/nuevo', 'ProveedorController@nuevoComprobante');
+$router->post('/proveedores/comprobantes', 'ProveedorController@guardarComprobante');
+$router->get('/proveedores/comprobantes/{id}/editar', 'ProveedorController@editarComprobante');
+$router->get('/proveedores/comprobantes/{id}/archivo', 'ProveedorController@archivo');
+$router->post('/proveedores/comprobantes/{id}', 'ProveedorController@actualizarComprobante');
+$router->post('/proveedores/comprobantes/{id}/pagado', 'ProveedorController@marcarPagado');
+$router->get('/proveedores/{id}/editar', 'ProveedorController@editar');
+$router->post('/proveedores/{id}', 'ProveedorController@actualizar');
+$router->post('/proveedores/{id}/estado', 'ProveedorController@cambiarEstado');
 
 /* ===== Cliente: portal (HU-23, HU-26) ===== */
 $router->get('/mis-pedidos', 'ClientePortalController@index');

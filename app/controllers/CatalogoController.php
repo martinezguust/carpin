@@ -239,22 +239,24 @@ class CatalogoController extends Controller {
             $errores['id_categoria'] = 'Elige una categoría.';
         }
 
-        if ($datos['nombre'] === '' || mb_strlen($datos['nombre']) > 100) {
-            $errores['nombre'] = 'Escribe el nombre del producto (máximo 100 caracteres).';
+        $error = Validacion::texto($datos['nombre'], 'el nombre del producto', true, 100);
+
+        if ($error !== null) {
+            $errores['nombre'] = $error;
         }
 
         if (mb_strlen($datos['descripcion']) > 2000) {
             $errores['descripcion'] = 'La descripción no puede pasar de 2000 caracteres.';
         }
 
+        // Precio "desde" opcional: si se captura, número mayor a 0 con 2 decimales
         $precio = $datos['precio_desde'];
-        $precioValido = is_numeric($precio)
-            && (float) $precio > 0
-            && (float) $precio <= self::MAX_PRECIO;
+        $error = ($precio === '')
+            ? null
+            : Validacion::monto($precio, 'el precio', false, self::MAX_PRECIO);
 
-        if ($precio !== '' && !$precioValido) {
-            $errores['precio_desde'] = 'El precio debe ser un número mayor a $0.00, '
-                . 'o déjalo vacío.';
+        if ($error !== null) {
+            $errores['precio_desde'] = $error;
         }
 
         return $errores;

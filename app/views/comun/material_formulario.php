@@ -42,6 +42,9 @@ if ($esNuevo) {
                     type="text"
                     id="nombre"
                     name="nombre"
+                    pattern="<?= e(Validacion::PATRON_TEXTO) ?>"
+                    title="Letras, números y los signos . , - / ( ) # &quot;"
+                    data-solo="texto"
                     maxlength="100"
                     value="<?= e($datos['nombre']) ?>"
                     required
@@ -96,12 +99,14 @@ if ($esNuevo) {
                     <label class="form-label" for="existencia">Existencia inicial</label>
                     <input
                         class="form-control <?= claseInvalida($errores, 'existencia') ?>"
-                        type="number"
                         id="existencia"
                         name="existencia"
-                        min="0"
-                        step="0.01"
+                        type="text"
                         inputmode="decimal"
+                        maxlength="11"
+                        pattern="<?= e(Validacion::PATRON_MONTO) ?>"
+                        title="Solo números, con máximo 2 decimales"
+                        data-solo="decimal"
                         placeholder="0"
                         value="<?= e($datos['existencia']) ?>"
                     >
@@ -113,12 +118,14 @@ if ($esNuevo) {
                 <label class="form-label" for="minimo">Mínimo</label>
                 <input
                     class="form-control <?= claseInvalida($errores, 'minimo') ?>"
-                    type="number"
                     id="minimo"
                     name="minimo"
-                    min="0"
-                    step="0.01"
+                    type="text"
                     inputmode="decimal"
+                    maxlength="11"
+                    pattern="<?= e(Validacion::PATRON_MONTO) ?>"
+                    title="Solo números, con máximo 2 decimales"
+                    data-solo="decimal"
                     value="<?= e($datos['minimo']) ?>"
                     required
                 >
@@ -129,12 +136,14 @@ if ($esNuevo) {
                 <label class="form-label" for="costo_unitario">Costo unitario ($ MXN)</label>
                 <input
                     class="form-control <?= claseInvalida($errores, 'costo_unitario') ?>"
-                    type="number"
                     id="costo_unitario"
                     name="costo_unitario"
-                    min="0"
-                    step="0.01"
+                    type="text"
                     inputmode="decimal"
+                    maxlength="11"
+                    pattern="<?= e(Validacion::PATRON_MONTO) ?>"
+                    title="Solo números, con máximo 2 decimales"
+                    data-solo="decimal"
                     value="<?= e($datos['costo_unitario']) ?>"
                     required
                 >

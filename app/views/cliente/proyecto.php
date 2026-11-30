@@ -5,9 +5,10 @@
  * Avance del pedido para el cliente (CU-06, RF-30, RF-31,
  * mockup 8): gráfica de dona con el porcentaje, fase
  * actual, línea de etapas, aviso de "listo para recoger"
- * y resumen de pago. El botón del comprobante PDF se
- * agrega en la Fase 4.
- * Variables: $proyecto, $fases, $saldo, $mensajeListo.
+ * y resumen de pago con sus pagos y el botón para descargar
+ * el comprobante PDF cuando exista.
+ * Variables: $proyecto, $fases, $saldo, $mensajeListo,
+ * $pagos, $comprobante.
  * =====================================================
  */
 
@@ -85,6 +86,8 @@ $titulo = 'Mi ' . mb_strtolower(mb_substr($proyecto['tipo_mueble'], 0, 1))
             <h3 class="subtitulo-seccion mt-4">Pagos realizados</h3>
             <?php $mostrarRegistro = false; ?>
             <?php require __DIR__ . '/../layouts/_lista_pagos.php'; ?>
+
+            <?php require __DIR__ . '/_comprobante_cliente.php'; ?>
         </section>
 
     </div>

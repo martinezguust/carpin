@@ -115,6 +115,9 @@ $formasPago = ['HORA', 'DIA', 'PROYECTO'];
                         type="text"
                         id="nombre"
                         name="nombre"
+                        pattern="<?= e(Validacion::PATRON_NOMBRE) ?>"
+                        title="Solo letras, espacios, apóstrofo y guion (mínimo 2 letras)"
+                        data-solo="letras"
                         maxlength="120"
                         value="<?= e($datos['nombre']) ?>"
                         required
@@ -125,20 +128,14 @@ $formasPago = ['HORA', 'DIA', 'PROYECTO'];
                 </div>
 
                 <div class="mb-3">
-                    <label class="form-label" for="telefono">Teléfono</label>
-                    <input
-                        class="form-control <?= isset($errores['telefono']) ? 'is-invalid' : '' ?>"
-                        type="tel"
-                        id="telefono"
-                        name="telefono"
-                        inputmode="numeric"
-                        maxlength="10"
-                        value="<?= e($datos['telefono']) ?>"
-                        required
-                    >
-                    <?php if (isset($errores['telefono'])): ?>
-                        <div class="invalid-feedback"><?= e($errores['telefono']) ?></div>
-                    <?php endif; ?>
+                    <?php
+                    $campoTelefono = 'telefono';
+                    $etiquetaTelefono = 'Teléfono';
+                    $valorTelefono = $datos['telefono'];
+                    $valorLada = $datos['telefono_lada'] ?? '';
+                    $obligatorioTelefono = true;
+                    require __DIR__ . '/../layouts/_campo_telefono.php';
+                    ?>
                 </div>
 
                 <div class="mb-3">
@@ -148,6 +145,9 @@ $formasPago = ['HORA', 'DIA', 'PROYECTO'];
                         type="text"
                         id="username"
                         name="username"
+                        pattern="[A-Za-z0-9._]{4,30}"
+                        title="4 a 30: letras sin acentos, números, punto y guion bajo"
+                        data-solo="usuario"
                         maxlength="30"
                         autocapitalize="none"
                         autocomplete="off"

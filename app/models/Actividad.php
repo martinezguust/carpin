@@ -190,4 +190,25 @@ class Actividad extends Model {
         return array_map('intval', $consulta->fetchAll(PDO::FETCH_COLUMN));
     }
 
+    /**
+     * Devuelve los trabajadores "por proyecto" que tienen una actividad de
+     * un tipo en el proyecto: entre ellos se reparte el % de su rol
+     * (RN-13, SRS 5.4).
+     *
+     * Recibe: $idProyecto; $tipo, LIJADO o PINTURA.
+     * Devuelve: lista de id_trabajador, en orden de alta.
+     */
+    public function trabajadoresPorProyecto(int $idProyecto, string $tipo): array {
+        $consulta = $this->db->prepare(
+            'SELECT DISTINCT t.id_trabajador '
+            . 'FROM actividad a '
+            . 'JOIN trabajador t ON t.id_trabajador = a.id_trabajador '
+            . "WHERE a.id_proyecto = ? AND a.tipo = ? AND t.forma_pago = 'PROYECTO' "
+            . 'ORDER BY t.id_trabajador'
+        );
+        $consulta->execute([$idProyecto, $tipo]);
+
+        return array_map('intval', $consulta->fetchAll(PDO::FETCH_COLUMN));
+    }
+
 }

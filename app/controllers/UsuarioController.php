@@ -32,9 +32,10 @@ class UsuarioController extends Controller {
         Auth::requireRol([Auth::ADMINISTRADOR]);
 
         $this->mostrarLista([], [
-            'nombre'     => '',
-            'telefono'   => '',
-            'username'   => '',
+            'nombre'        => '',
+            'telefono'      => '',
+            'telefono_lada' => Validacion::LADA_OMISION,
+            'username'      => '',
             'rol'        => '',
             'forma_pago' => '',
         ]);
@@ -51,11 +52,12 @@ class UsuarioController extends Controller {
         Auth::requireRol([Auth::ADMINISTRADOR]);
 
         $datos = [
-            'nombre'     => $this->textoPost('nombre'),
-            'telefono'   => $this->textoPost('telefono'),
-            'username'   => $this->textoPost('username'),
-            'rol'        => $this->textoPost('rol'),
-            'forma_pago' => $this->textoPost('forma_pago'),
+            'nombre'        => $this->textoPost('nombre'),
+            'telefono'      => $this->textoPost('telefono'),
+            'telefono_lada' => $this->textoPost('telefono_lada'),
+            'username'      => $this->textoPost('username'),
+            'rol'           => $this->textoPost('rol'),
+            'forma_pago'    => $this->textoPost('forma_pago'),
         ];
         $contrasena = (string) ($_POST['password'] ?? '');
 
@@ -80,7 +82,12 @@ class UsuarioController extends Controller {
             $db->beginTransaction();
 
             $idUsuario = $usuarios->crear($datos['username'], $contrasena, $datos['rol']);
-            (new Trabajador())->crear($idUsuario, $datos['nombre'], $datos['telefono'], $formaPago);
+            (new Trabajador())->crear(
+                $idUsuario,
+                $datos['nombre'],
+                Validacion::unirTelefono($datos['telefono_lada'], $datos['telefono']),
+                $formaPago
+            );
 
             $db->commit();
         } catch (Throwable $error) {
@@ -111,15 +118,17 @@ class UsuarioController extends Controller {
         Auth::requireRol([Auth::ADMINISTRADOR]);
 
         $cuenta = $this->buscarCuenta($this->idDeRuta($id));
+        [$lada, $telefono] = Validacion::separarTelefono($cuenta['telefono']);
 
         $datos = [
-            'nombre'     => $cuenta['nombre'],
-            'telefono'   => $cuenta['telefono'],
-            'username'   => $cuenta['username'],
-            'rol'        => $cuenta['rol'],
-            'forma_pago' => (string) $cuenta['forma_pago'],
-            'correo'     => (string) $cuenta['correo'],
-            'direccion'  => (string) $cuenta['direccion'],
+            'nombre'        => $cuenta['nombre'],
+            'telefono'      => $telefono,
+            'telefono_lada' => $lada,
+            'username'      => $cuenta['username'],
+            'rol'           => $cuenta['rol'],
+            'forma_pago'    => (string) $cuenta['forma_pago'],
+            'correo'        => (string) $cuenta['correo'],
+            'direccion'     => (string) $cuenta['direccion'],
         ];
 
         $this->mostrarEdicion($cuenta, $datos, []);
@@ -139,14 +148,16 @@ class UsuarioController extends Controller {
         $esCliente = $cuenta['rol'] === Auth::CLIENTE;
 
         $datos = [
-            'nombre'     => $this->textoPost('nombre'),
-            'telefono'   => $this->textoPost('telefono'),
-            'username'   => $this->textoPost('username'),
-            'rol'        => $esCliente ? Auth::CLIENTE : $this->textoPost('rol'),
-            'forma_pago' => $this->textoPost('forma_pago'),
-            'correo'     => $this->textoPost('correo'),
-            'direccion'  => $this->textoPost('direccion'),
+            'nombre'        => $this->textoPost('nombre'),
+            'telefono'      => $this->textoPost('telefono'),
+            'telefono_lada' => $this->textoPost('telefono_lada'),
+            'username'      => $this->textoPost('username'),
+            'rol'           => $esCliente ? Auth::CLIENTE : $this->textoPost('rol'),
+            'forma_pago'    => $this->textoPost('forma_pago'),
+            'correo'        => $this->textoPost('correo'),
+            'direccion'     => $this->textoPost('direccion'),
         ];
+        $telefonoCompleto = Validacion::unirTelefono($datos['telefono_lada'], $datos['telefono']);
 
         if ($esCliente) {
             $errores = $this->validarCliente($datos, $idUsuario);
@@ -175,7 +186,7 @@ class UsuarioController extends Controller {
                 (new Cliente())->actualizar(
                     $idUsuario,
                     $datos['nombre'],
-                    $datos['telefono'],
+                    $telefonoCompleto,
                     $datos['correo'] !== '' ? $datos['correo'] : null,
                     $datos['direccion'] !== '' ? $datos['direccion'] : null
                 );
@@ -183,7 +194,7 @@ class UsuarioController extends Controller {
                 (new Trabajador())->actualizar(
                     $idUsuario,
                     $datos['nombre'],
-                    $datos['telefono'],
+                    $telefonoCompleto,
                     $this->formaPagoParaGuardar($datos)
                 );
             }
@@ -373,14 +384,16 @@ class UsuarioController extends Controller {
     private function validarCliente(array $datos, int $idUsuario): array {
         $errores = $this->validarDatosComunes($datos, $idUsuario);
 
-        $errorCorreo = Usuario::validarCorreo($datos['correo']);
+        $errorCorreo = Validacion::correo($datos['correo']);
 
         if ($errorCorreo !== null) {
             $errores['correo'] = $errorCorreo;
         }
 
-        if (mb_strlen($datos['direccion']) > 255) {
-            $errores['direccion'] = 'La dirección no puede pasar de 255 caracteres.';
+        $errorDireccion = Validacion::textoLibre($datos['direccion'], 'la dirección', false, 255);
+
+        if ($errorDireccion !== null) {
+            $errores['direccion'] = $errorDireccion;
         }
 
         return $errores;
@@ -395,11 +408,13 @@ class UsuarioController extends Controller {
     private function validarDatosComunes(array $datos, ?int $idUsuario): array {
         $errores = [];
 
-        if ($datos['nombre'] === '' || mb_strlen($datos['nombre']) > 120) {
-            $errores['nombre'] = 'Escribe el nombre completo (máximo 120 caracteres).';
+        $errorNombre = Validacion::nombre($datos['nombre'], 'el nombre');
+
+        if ($errorNombre !== null) {
+            $errores['nombre'] = $errorNombre;
         }
 
-        $errorTelefono = Usuario::validarTelefono($datos['telefono']);
+        $errorTelefono = Validacion::telefono($datos['telefono_lada'], $datos['telefono']);
 
         if ($errorTelefono !== null) {
             $errores['telefono'] = $errorTelefono;

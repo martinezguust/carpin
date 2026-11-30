@@ -57,12 +57,14 @@ if ($esNuevo) {
                 <label class="form-label" for="precio_desde">Precio desde ($ MXN, opcional)</label>
                 <input
                     class="form-control <?= claseInvalida($errores, 'precio_desde') ?>"
-                    type="number"
                     id="precio_desde"
                     name="precio_desde"
-                    min="0.01"
-                    step="0.01"
+                    type="text"
                     inputmode="decimal"
+                    maxlength="11"
+                    pattern="<?= e(Validacion::PATRON_MONTO) ?>"
+                    title="Solo números, con máximo 2 decimales"
+                    data-solo="decimal"
                     value="<?= e($datos['precio_desde']) ?>"
                 >
                 <?= mensajeError($errores, 'precio_desde') ?>
@@ -75,6 +77,9 @@ if ($esNuevo) {
                     type="text"
                     id="nombre"
                     name="nombre"
+                    pattern="<?= e(Validacion::PATRON_TEXTO) ?>"
+                    title="Letras, números y los signos . , - / ( ) # &quot;"
+                    data-solo="texto"
                     maxlength="100"
                     value="<?= e($datos['nombre']) ?>"
                     required
