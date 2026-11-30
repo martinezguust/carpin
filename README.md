@@ -4,6 +4,19 @@ Sistema web para gestionar una carpintería familiar (muebles a pedido y reparac
 
 **Sistema en línea:** https://carpin-production.up.railway.app
 
+## Equipo 6
+
+| Integrante | Rol |
+|---|---|
+| Gustavo Adolfo Martínez Martínez | Scrum Master y apoyo en frontend |
+| Alfonso Díaz Merino | Administrador de base de datos (DBA) |
+| Danna Gabriela García Castillo | Programadora |
+| Natalia Guerrero Cabrera | Diseñadora UX/UI |
+| Álvaro Adair Hernández Sánchez | Analista de prototipos y pruebas |
+| Luis Eder Aguilar Martínez | Backend y pruebas |
+
+**Docente:** Mtra. María de los Ángeles Navarro Guerrero
+
 ## Estado del proyecto
 
 | Fase | Contenido | Estado |
