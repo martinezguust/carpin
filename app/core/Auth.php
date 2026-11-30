@@ -56,6 +56,8 @@ final class Auth {
         session_set_cookie_params([
             'lifetime' => 0,
             'path'     => $rutaCookie,
+            // Solo por HTTPS cuando el sistema se publica con https (Railway)
+            'secure'   => str_starts_with($app['base_url'], 'https://'),
             'httponly' => true,
             'samesite' => 'Lax',
         ]);

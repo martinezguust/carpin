@@ -4,8 +4,10 @@
  * Carpintería Carpin – database/seed.php
  * Inserta los datos de prueba que necesitan PHP (SRS 11.4,
  * 5.4 y 14.5):
- *   - 6 usuarios de prueba (uno por rol) con la contraseña
- *     Carpin2026 cifrada con password_hash (bcrypt);
+ *   - 6 usuarios (uno por rol) con la contraseña inicial
+ *     cifrada con password_hash (bcrypt): la de la variable
+ *     CARPIN_PASSWORD_INICIAL, o Carpin2026 solo en XAMPP
+ *     (database/contrasena_inicial.php);
  *   - sus registros en trabajador / cliente;
  *   - 6 productos de catálogo de ejemplo;
  *   - 2 proyectos de ejemplo con actividades, historial de
@@ -14,6 +16,7 @@
  *
  * Uso (desde la carpeta carpin/, después de schema.sql y seed.sql):
  *     php database/seed.php
+ * (o todo junto con: php database/instalar.php)
  * =====================================================
  */
 
@@ -33,7 +36,9 @@ require __DIR__ . '/../app/core/Database.php';
 $configuracion = require __DIR__ . '/../config/config.php';
 date_default_timezone_set($configuracion['app']['timezone']);
 
-const CONTRASENA_PRUEBA = 'Carpin2026';
+// Contraseña inicial de las cuentas (variable de entorno o la de prueba en XAMPP)
+$contrasenaInicial = require __DIR__ . '/contrasena_inicial.php';
+$contrasenaDeEntorno = (string) getenv('CARPIN_PASSWORD_INICIAL') !== '';
 
 /**
  * Ejecuta un INSERT con sentencia preparada y devuelve el id generado.
@@ -73,7 +78,7 @@ if ($usuariosExistentes > 0) {
     exit(1);
 }
 
-$hash = password_hash(CONTRASENA_PRUEBA, PASSWORD_BCRYPT);
+$hash = password_hash($contrasenaInicial, PASSWORD_BCRYPT);
 
 try {
     $db->beginTransaction();
@@ -352,7 +357,10 @@ try {
 /* ===== Resumen ===== */
 
 echo 'Datos de prueba insertados correctamente:' . PHP_EOL;
-echo '  - 6 usuarios (contraseña: ' . CONTRASENA_PRUEBA . ')' . PHP_EOL;
+// La contraseña de producción nunca se imprime
+echo '  - 6 usuarios (contraseña: '
+    . ($contrasenaDeEntorno ? 'la de CARPIN_PASSWORD_INICIAL' : $contrasenaInicial) . ')'
+    . PHP_EOL;
 echo '  - 5 trabajadores y 1 cliente' . PHP_EOL;
 echo '  - 6 productos de catálogo' . PHP_EOL;
 echo '  - 2 proyectos con 6 actividades, 8 cambios de fase y 2 anticipos' . PHP_EOL;

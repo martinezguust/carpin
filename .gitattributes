@@ -1,0 +1,9 @@
+# =====================================================
+# Carpintería Carpin – finales de línea
+# Los archivos que se ejecutan dentro del contenedor (Linux)
+# deben quedar con LF aunque se editen en Windows.
+# =====================================================
+
+*.sh        text eol=lf
+Dockerfile  text eol=lf
+docker/*    text eol=lf

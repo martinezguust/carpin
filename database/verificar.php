@@ -148,7 +148,10 @@ revisar(
 
 /* ===== 4. Usuarios de prueba ===== */
 
-seccion('4. Usuarios de prueba (contraseña Carpin2026)');
+// Misma contraseña inicial que usó seed.php (database/contrasena_inicial.php)
+$contrasenaInicial = require __DIR__ . '/contrasena_inicial.php';
+
+seccion('4. Usuarios iniciales (contraseña inicial)');
 
 $usuariosEsperados = [
     'admin'      => 'ADMINISTRADOR',
@@ -180,7 +183,7 @@ foreach ($usuariosEsperados as $username => $rolEsperado) {
 
     $correcto = $usuario['rol'] === $rolEsperado
         && (int) $usuario['activo'] === 1
-        && password_verify('Carpin2026', $usuario['password_hash']);
+        && password_verify($contrasenaInicial, $usuario['password_hash']);
 
     revisar($correcto, sprintf('%-11s %-14s %s', $username, $usuario['rol'], $usuario['nombre']));
 }

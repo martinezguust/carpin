@@ -1,0 +1,22 @@
+# =====================================================
+# Carpintería Carpin – archivos que no entran a la imagen
+# =====================================================
+
+# ===== Git y herramientas locales =====
+.git
+.claude
+
+# ===== Dependencias: se instalan dentro de la imagen =====
+vendor/
+
+# ===== Configuración local de XAMPP: la imagen usa la plantilla =====
+config/config.php
+
+# ===== Documentación (no la necesita el sistema en línea) =====
+docs/
+*.docx
+
+# ===== Archivos subidos en XAMPP: solo se conservan carpetas y reglas =====
+public/uploads/*/*
+!public/uploads/*/.gitkeep
+!public/uploads/*/.htaccess
