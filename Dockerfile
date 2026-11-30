@@ -29,8 +29,11 @@ RUN apt-get update \
 RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
 COPY docker/php-carpin.ini "$PHP_INI_DIR/conf.d/carpin.ini"
 
-# ===== Apache: mod_rewrite, sitio en public/ y puerto de la variable PORT =====
-RUN a2enmod rewrite \
+# ===== Apache: un solo MPM (prefork, el de mod_php), mod_rewrite, sitio en
+# public/ y puerto de la variable PORT =====
+RUN rm -f /etc/apache2/mods-enabled/mpm_event.* /etc/apache2/mods-enabled/mpm_worker.* \
+    && a2enmod mpm_prefork \
+    && a2enmod rewrite \
     && sed -i 's/^Listen 80$/Listen ${PORT}/' /etc/apache2/ports.conf \
     && echo 'ServerName localhost' > /etc/apache2/conf-available/carpin-servidor.conf \
     && a2enconf carpin-servidor

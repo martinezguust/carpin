@@ -7,7 +7,9 @@
 #      vacío: crea sus carpetas y copia sus .htaccess sin
 #      tocar los archivos que ya estén guardados;
 #   3. deja las subidas a nombre de Apache (www-data);
-#   4. inicia Apache en primer plano.
+#   4. deja cargado un solo MPM, mpm_prefork (el que necesita
+#      mod_php), para evitar "AH00534: More than one MPM loaded";
+#   5. inicia Apache en primer plano.
 # =====================================================
 
 set -e
@@ -22,5 +24,9 @@ mkdir -p "$SUBIDAS"
 cp -a -n /opt/carpin-uploads-base/. "$SUBIDAS"/
 chown -R www-data:www-data "$SUBIDAS"
 
-# ===== 4. Apache =====
+# ===== 4. Un solo MPM: mpm_prefork =====
+rm -f /etc/apache2/mods-enabled/mpm_event.* /etc/apache2/mods-enabled/mpm_worker.*
+a2enmod mpm_prefork >/dev/null 2>&1 || true
+
+# ===== 5. Apache =====
 exec apache2-foreground
